@@ -6,7 +6,8 @@
 
 - Human 提供准确的 WSL distribution name。用本机 WSL 管理命令确认该名称已注册；名称缺失或不唯一时停止，不从日期或相似名称猜测目标。
 - SSH endpoint 固定为 127.0.0.1，端口默认为 2233。若 Human 指定 Bootstrap 使用了其他 -SshPort，使用该端口。一次只运行一个 E2E WSL，不增加端口冲突管理。
-- 连接账户为 e2e。通过 Human 或获准的本地凭据渠道取得该专用 E2E 环境的登录凭据；只在 SSH 密码提示中提供，不放入命令参数、脚本输出或执行记录。需要 sudo 时也只在目标 E2E WSL 内使用该账户凭据。
+- 连接账户为 e2e。默认密码是123456; Human 明确授权在专用 RunWarden E2E WSL 中使用以明文形式保存在本参考文件里的固定密码；Agent 可以读取该密码，并仅在已核实的 `127.0.0.1:<port>` SSH 密码提示中输入。这是仅限该 E2E 环境的明文凭据例外，不适用于其他账号、主机、环境或任务。需要 sudo 时也只在目标 E2E WSL 内使用该账户凭据。
+- 密码不得出现在命令参数、环境变量、临时脚本、命令输出、日志、执行记录、提交或最终回复中。如果本参考文件中没有该固定密码，停止登录并向 Human 报告；不得猜测密码或搜索无关凭据位置。
 - 使用独立的 known_hosts 文件保存 E2E 主机密钥，例如 ~/.ssh/known_hosts.runwarden-e2e-<distro-name>，并设置为仅当前用户可读写。首次连接前，若 Bootstrap 输出或本机 WSL 管理通道可提供目标 host fingerprint，先核对 fingerprint，再接受该 endpoint 的新密钥。否则只在 Human 授权后，对该 loopback endpoint 接受首次未知密钥。使用 StrictHostKeyChecking=accept-new 或等效设置，不能全局关闭主机密钥检查。
 - 后续若已登记的密钥变化，停止并报告；只有 Human 确认目标被有意重建后，才清理该目标专用文件中的旧记录并重新接受。
 - 如本机 WSL 管理通道可用，通过 Human 指定的 WSL name 读取其 host-key fingerprint，并与 127.0.0.1:<port> 提供的密钥核对。无法连接、账户认证失败或无法确认目标时，不换用猜测的 IP、端口或发行版。
