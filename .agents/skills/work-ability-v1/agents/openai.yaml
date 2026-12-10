@@ -1,0 +1,6 @@
+interface:
+  display_name: "Work Ability v1"
+  short_description: "完成 Human 指定任务并按约定处理 Git 与 PR 交付"
+  default_prompt: "Complete the Human-specified repository task using applicable Git and PR conventions."
+policy:
+  allow_implicit_invocation: true
