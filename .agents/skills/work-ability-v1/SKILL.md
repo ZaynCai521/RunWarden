@@ -41,6 +41,10 @@ Issue 用于明确留待后续的事项，不能替代完成当前任务范围�
 
 目标项目的 TypeScript 运行时、包管理器和验证脚本尚未在本 Skill 中指定。确定工具链后，依据项目配置和 CI 使用其声明的命令；不要预设 npm、pnpm、yarn、bun 或具体测试框架。不得将未运行、失败或无法确认的检查报告为通过。
 
+## WSL E2E testing
+
+当 Human 指定已准备好的 RunWarden E2E WSL 并要求执行测试或实验时，先阅读 [E2E testing reference](references/e2e-testing.md)，再连接、传输源码和运行任务。此流程不创建或重装 WSL，也不调用已暂停的多角色工作流。
+
 ## Git and GitHub execution
 
 Git、GitHub 和 PR 操作必须得到当前任务授权，并遵循当前运行环境的权限流程。权限审核拒绝或权限不可用时停止并报告，不得绕过审核。未经 Human 授权，不得创建提交、Push 或创建/更新 PR。
