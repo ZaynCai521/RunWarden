@@ -29,6 +29,8 @@ Issue 用于明确留待后续的事项，不能替代完成当前任务范围�
 
 按当前任务的要求，在专用分支上创建所需的一个或多个本地提交。提交完成后，除非 Human 明确指示可以发布，否则停在本地；创建提交不代表获得 Push、创建/更新 PR 或合并的授权。提交标题使用英文，格式为 `<type>(<scope>): <description>`，例如：
 
+默认在每次创建提交前（包括 amend）检查完整待提交 diff，并向 Human 列出本次提交涉及的文件、各文件的主要变化和整体范围；随后停下来等待 Human 对这批具体内容明确确认。Human 要求完成任务或创建提交，不代替对提交范围的确认。若确认后待提交内容发生变化，重新呈报并等待确认。Human 明确要求本次跳过此确认时，才可直接提交。
+
 - `feat(work-ability): add task execution guidance`
 - `doc(agents): clarify task routing`
 - `fix(github): reuse the matching pull request`
