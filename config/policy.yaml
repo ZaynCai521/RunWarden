@@ -1,0 +1,22 @@
+default_effect: allow
+
+files:
+  deny_read:
+    - .env
+    - "**/*.pem"
+    - "**/*.key"
+  ask_write:
+    - pyproject.toml
+  deny_write:
+    - data/raw/**
+    - checkpoints/**
+
+commands:
+  ask:
+    - pip install *
+    - npm install *
+    - docker compose *
+  deny:
+    - sudo *
+    - rm -rf *
+    - git push --force *
