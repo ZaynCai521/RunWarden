@@ -9,11 +9,11 @@ description: Default workflow for Human-specified repository tasks; apply the re
 
 ## Task branches
 
-一个 Human 指定的变更集从开始修改到其 PR 合并或任务明确取消，默认使用同一个专用分支。分析、实现、后续修改、Commit、Push 和 PR 操作属于同一变更集的不同阶段，不因阶段变化另开分支。
+每个新的独立任务都从最新 `origin/main` 开始，并使用专用任务分支。一个变更集从开始修改到其 PR 合并或任务明确取消，始终留在同一分支；同一 PR 的后续修改和 CI 修复继续使用该分支。不得把已合并分支复用于新任务。
 
-开始任何文件写入前，检查当前分支、工作区、相关本地/远端分支及 PR 状态。若当前分支明确对应同一项尚未完成的变更集，继续使用该分支；检查并保留属于该变更集的已有未提交修改，不覆盖用户内容。若当前在 `main`，先查找是否已有明确对应同一变更集且尚未合并的分支；有则仅在已获准切换时复用。没有可复用分支时，只有 Human 已授权本次使用分支或明确要求新分支，才同步到最新 `origin/main` 并创建、切换到专用分支。当前位于其他任务分支、存在无关未提交修改或分支归属/PR 状态无法确定时，停止写入并向 Human 确认，不自动切换或新建分支。
+开始任何文件写入前，检查当前分支、工作区、相关本地/远端分支及 PR 状态。保留并核对所有现有未提交修改，不覆盖或丢弃用户内容。若当前分支明确对应同一项尚未完成的变更集，继续使用该分支；若位于 `main`，先确认没有需要保留的未提交改动，再同步最新 `origin/main` 并为新任务创建专用分支。当前位于其他任务分支、存在与本任务无关的未提交修改或分支归属/PR 状态无法确定时，停止写入并向 Human 确认，不自动切换分支或清理修改。
 
-PR 合并后该变更集完成；新的独立任务必须从最新 `main` 开始，不复用已合并的旧分支。创建、切换或删除分支仍须遵守 `AGENTS.md` 的 Git 授权规则；不得自行删除分支或 worktree。
+PR 合并后该变更集完成。按下文完成合并后清理流程时，可以删除该任务对应的本地分支；不得因此删除远端分支或其他分支/worktree。
 
 ## Follow-up tracking
 
@@ -27,7 +27,7 @@ Issue 用于明确留待后续的事项，不能替代完成当前任务范围�
 
 ## Git commit
 
-只有 Human 的当前指令包含创建提交时才创建本地 Git commit。提交标题使用英文，格式为 `<type>(<scope>): <description>`，例如：
+按当前任务的要求，在专用分支上创建所需的一个或多个本地提交。提交完成后，除非 Human 明确指示可以发布，否则停在本地；创建提交不代表获得 Push、创建/更新 PR 或合并的授权。提交标题使用英文，格式为 `<type>(<scope>): <description>`，例如：
 
 - `feat(work-ability): add task execution guidance`
 - `doc(agents): clarify task routing`
@@ -85,9 +85,12 @@ PR 标题、正文及正文内容均使用英文。`Changes` 使用项目符号�
 
 ## Push and GitHub PR
 
-仅当 Human 指定的任务包含发布时，使用本地 `git` 和 `/usr/bin/gh` 将当前分支推送到指定远端分支，并创建或复用 PR。不要求生成 JSON、Gate 或 Verification 产物。
+本地提交完成后，等待 Human 明确指示可以发布。只有收到该指示后，才使用本地 `git` 和 `/usr/bin/gh` 推送分支并创建或复用 Draft PR。不得自动 Push、把 PR 标记为 Ready、合并或启用 auto-merge。不要求生成 JSON、Gate 或 Verification 产物。
 
 1. 核对仓库、当前分支、目标远端分支和 PR base。若 Human 没有指定且无法从当前任务可靠判断目标，先报告缺少的目标信息。
 2. 使用普通 Push 将当前 HEAD 推送到指定远端分支，例如 `git push <remote> HEAD:<head-branch>`。不得 force-push 或改写历史。
-3. 使用 `/usr/bin/gh pr list --state open --head <head-branch> --base <base-branch> --json number,title,url` 查询同一 head/base 的开放 PR。若恰好有一个，复用它，并用 `/usr/bin/gh pr edit <number> --title <title> --body-file <file>` 更新标题和正文；若没有，则用 `/usr/bin/gh pr create --head <head-branch> --base <base-branch> --title <title> --body-file <file>` 创建 PR。若存在多个匹配项，停止并报告歧义。
-4. 将 PR 正文写入临时 Markdown 文件，确保 `gh` 收到的正文严格使用上面的三个小节。命令结束后删除临时文件。
+3. 使用 `/usr/bin/gh pr list --state open --head <head-branch> --base <base-branch> --json number,title,url` 查询同一 head/base 的开放 PR。若恰好有一个，复用它并更新标题和正文；若没有，创建 Draft PR。若存在多个匹配项，停止并报告歧义。新建或更新时，标题和正文遵循上面的格式；将正文写入临时 Markdown 文件，命令结束后删除临时文件。
+4. Push 后查询并观察该 PR 的实际 CI 状态，直到检查完成或出现失败；可使用 `/usr/bin/gh pr checks` 等命令。只报告 GitHub 上可见的实际结果，不依据工作流文件推断 CI 已通过。若检查失败，报告失败项；后续修复仍留在同一分支，并在再次 Push 前等待 Human 明确允许发布。
+5. CI 完成后报告结果并等待 Human 在 GitHub 检查。只有 Human 明确确认检查通过后，才提供待审核的 Squash and Merge 提交信息；此时不要合并。
+6. 提交标题使用 `<type>(<scope>): <description> (#<PR-number>)`，保留实际 PR 编号。正文使用提交信息中经 Human 审核通过的正文。只有 Human 确认提交信息无误并明确要求合并后，才执行 Squash and Merge；若 PR 仍为 Draft，仅在该合并指示之后将其标记为 Ready，以完成获准的合并。
+7. 确认 GitHub 显示合并成功后，切换到本地 `main`，从 `origin/main` 执行仅快进更新，然后删除本地已合并的任务分支。若合并未成功、更新 main 失败或无法确认任务分支已合并，停止清理并报告状态。不得自动合并，也不得删除远端分支。
