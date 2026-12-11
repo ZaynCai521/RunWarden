@@ -1,20 +1,20 @@
-# <PR 标题>
+# <PR title>
 
-## 目标
+## Goal
 
-<!-- 说明本次要解决的问题、预期结果，以及必要的范围边界。 -->
+<!-- Describe the problem to solve, the expected result, and any necessary scope boundaries. -->
 
-## Spec 文档存放位置
+## Spec document location
 
-将本次需要完成的 Active Spec 存放在 docs/specs/active/ 目录下；如果该目录不存在，可以创建。
+Store the Active Spec for this task in `docs/specs/active/`. Create that directory if it does not exist.
 
-## Commit 计划
+## Commit plan
 
-1. <type(scope): description> — <!-- 简要说明这个 Commit 主要做什么；必要时写明边界。 -->
-2. <type(scope): description> — <!-- 按需增加或删除；单 Commit PR 只保留一项。 -->
+1. <type(scope): description> — <!-- Briefly describe the main purpose of this commit and its boundaries if needed. -->
+2. <type(scope): description> — <!-- Add or remove items as needed; keep only one item for a single-commit PR. -->
 
-## 验收
+## Acceptance criteria
 
-- [ ] <!-- 列出本次特有、可检查的完成条件。 -->
+- [ ] <!-- List task-specific, verifiable completion conditions. -->
 
-<!-- 只有涉及安全语义、持久化 Schema、公共 API、状态转换、权限或范围不确定时，才补充本次必需的设计、边界、失败处理或审查要求。 -->
+<!-- Add only the design, boundaries, failure handling, or review requirements needed for this task when security semantics, persistent schemas, public APIs, state transitions, permissions, or scope are uncertain. -->

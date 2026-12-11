@@ -1,35 +1,35 @@
 # WSL E2E testing
 
-本参考文档用于 Human 指定的、已准备好的 RunWarden E2E WSL。它描述单 Agent 的连接、源码传输、任务执行和结果记录；不创建 WSL，不安装整套基础工具链，不调用 `docs/archive_workflow/` 中的多角色工作流。
+This reference is for the prepared RunWarden E2E WSL specified by the Human. It describes connecting, transferring source code, running a task, and recording results for a single Agent. It does not create a WSL instance, install the complete base toolchain, or invoke the multi-role workflow under `docs/archive_workflow/`.
 
 ## Target and connection
 
-- Human 提供准确的 WSL distribution name。用本机 WSL 管理命令确认该名称已注册；名称缺失或不唯一时停止，不从日期或相似名称猜测目标。
-- SSH endpoint 固定为 `127.0.0.1`，端口默认为 `2233`。若 Human 指定 Bootstrap 使用了其他 `-SshPort`，使用该端口。一次只运行一个 E2E WSL，不增加端口冲突管理。
-- 连接账户为 `e2e`，固定本地测试密码为 `123456`，与 Bootstrap 配置一致。该口令只用于这个专用 loopback E2E 环境。只在 SSH 密码提示中提供，不放入命令参数、脚本输出或执行记录。需要 `sudo` 时也只在目标 E2E WSL 内使用该账户凭据。
-- 使用独立的 `known_hosts` 文件保存 E2E 主机密钥，例如 `~/.ssh/known_hosts.runwarden-e2e-<distro-name>`，并设置为仅当前用户可读写。首次连接前，若 Bootstrap 输出或本机 WSL 管理通道可提供目标 host fingerprint，先核对 fingerprint，再接受该 endpoint 的新密钥。否则按 Human 的授权仅对该 loopback endpoint 接受首次未知密钥。使用 `StrictHostKeyChecking=accept-new` 或等效设置，不能全局关闭主机密钥检查。
-- 后续若已登记的密钥变化，停止并报告；只有 Human 确认目标被有意重建后，才清理该目标专用文件中的旧记录并重新接受。
-- 如本机 WSL 管理通道可用，通过 Human 指定的 WSL name 读取其 host-key fingerprint，并与 `127.0.0.1:<port>` 提供的密钥核对。无法连接、账户认证失败或无法确认目标时，不换用猜测的 IP、端口或发行版。
+- The Human must provide the exact WSL distribution name. Use the local WSL management command to confirm that the name is registered. If the name is missing or ambiguous, stop; do not guess based on a date or a similar name.
+- The SSH endpoint is fixed at `127.0.0.1`, and the default port is `2233`. If the Human specifies a different `-SshPort` used by Bootstrap, use that port. Run only one E2E WSL at a time; do not add port-conflict management.
+- The login account is `e2e`, with a fixed local test password `123456`, matching the Bootstrap configuration. This credential is only for the dedicated loopback E2E environment. Provide it only at the SSH password prompt; do not put it in command arguments, script output, or execution records. Use it for `sudo` only inside the target E2E WSL.
+- Store the E2E host key in a separate `known_hosts` file, for example `~/.ssh/known_hosts.runwarden-e2e-<distro-name>`, with read/write access limited to the current user. Before the first connection, if the Bootstrap output or local WSL management channel can provide the target host fingerprint, verify that fingerprint before accepting the new key for the endpoint. Otherwise, under the Human's authorization, accept the first unknown key only for that loopback endpoint. Use `StrictHostKeyChecking=accept-new` or an equivalent setting; do not disable host key checking globally.
+- If a previously registered key changes, stop and report it. Remove the old record from that target-specific file and accept the new key only after the Human confirms that the target was intentionally recreated.
+- If the local WSL management channel is available, retrieve the host-key fingerprint using the WSL name specified by the Human and compare it with the key presented by `127.0.0.1:<port>`. If connection or account authentication fails, or the target cannot be confirmed, do not substitute a guessed IP, port, or distribution.
 
-Bootstrap 默认准备 Ubuntu 24.04、`e2e` 用户、SSH、Conda `rward` 环境、Python 3.13、Click、Node/npm 和 Codex CLI；它的 `BASE_TOOLCHAIN_READY` 状态不代表 RunWarden 或 Managed Hook 已安装，也不代表特定测试已就绪。Bootstrap 脚本不属于本 Skill 的日常连接步骤。只按当前任务检查并补齐必要的目标环境依赖。
+Bootstrap prepares Ubuntu 24.04, the `e2e` user, SSH, the Conda `rward` environment, Python 3.13, Click, Node/npm, and the Codex CLI by default. Its `BASE_TOOLCHAIN_READY` status does not mean that RunWarden or Managed Hook is installed, nor that a specific test is ready. The Bootstrap script is not part of the Skill's routine connection steps. Check and install only the target environment dependencies required by the current task.
 
 ## Copy the current worktree
 
-目标 WSL 禁用了 Windows drive automount 和 Windows executable interop，因此不能假定它能直接读取开发工作树。源码应从当前开发环境打包，再通过 SSH/SCP 传到 `e2e` 用户目录。
+The target WSL has Windows drive automount and Windows executable interop disabled, so do not assume it can read the development worktree directly. Package the source in the current development environment, then transfer it to the `e2e` user's directory over SSH/SCP.
 
-- 从当前仓库工作树复制实际文件内容，包含任务需要的 staged、unstaged 和非忽略 untracked 修改；不要只用 `git archive HEAD`，因为它会漏掉未提交的工作树内容。
-- 默认不复制 `.git`。只有测试明确依赖仓库元数据时，才按任务要求处理，并记录目标副本是否包含这些元数据。
-- 打包时排除 `.env`、`.ssh`、`.aws`、私钥、认证文件、`.agent-work`、虚拟环境、`node_modules`、缓存、coverage 输出和其他本机生成物。传输前检查归档文件清单，确认没有包含凭据或本地环境目录。
-- 通过 SSH/SCP 将归档复制到 `e2e` home 下的 RunWarden 专用源码目录，再从该归档解包。只替换或清理本任务专用的源码目录；不使用宽泛路径或通配符清理目标 WSL。
-- 记录开发工作树的 branch、HEAD 和 dirty 状态，以及归档路径、目标路径和传输命令结果。不得把远端副本中的改动自动回传到开发工作树。
+- Copy the actual file contents from the current repository worktree, including staged, unstaged, and non-ignored untracked changes needed for the task. Do not use only `git archive HEAD`, which omits uncommitted worktree contents.
+- Do not copy `.git` by default. Handle it only when a test explicitly depends on repository metadata, as required by the task, and record whether the target copy includes it.
+- Exclude `.env`, `.ssh`, `.aws`, private keys, authentication files, `.agent-work`, virtual environments, `node_modules`, caches, coverage output, and other machine-generated files from the package. Inspect the archive file list before transfer to confirm that it contains no credentials or local environment directories.
+- Copy the archive over SSH/SCP to a dedicated RunWarden source directory under the `e2e` home, then extract it there. Replace or clean only the source directory dedicated to this task; do not use broad paths or wildcard cleanup on the target WSL.
+- Record the development worktree's branch, HEAD, and dirty state, along with the archive path, target path, and transfer command result. Do not automatically copy changes from the remote copy back to the development worktree.
 
 ## Run the requested task
 
-- 在 SSH 确认的目标 WSL 中运行 Human 指定的测试或实验；可执行完成该任务所需的命令。
-- 如任务需要安装软件、修改系统配置或清理环境，可在这个专用 E2E WSL 内执行，并将操作限制到明确的目标路径和配置。不要修改开发 WSL、Windows 主机或其他 WSL distribution；不要注销或重装任何 distribution。
-- Bootstrap 只保证基础工具链。执行前检查测试实际需要的 Python、Conda、Node、项目依赖和应用安装状态；缺少 RunWarden 或 Managed Hook 时，不得报告环境已经完整就绪。
-- 不自行扩大测试范围或把本机测试命令当作远端测试结果。远端命令从开发环境通过 SSH 发起；测试失败就按失败报告，不把未运行步骤记为通过。
+- Run the tests or experiments specified by the Human in the target WSL confirmed over SSH. You may run commands needed to complete that task.
+- If the task requires installing software, changing system configuration, or cleaning the environment, do so only in this dedicated E2E WSL and limit the operation to explicit target paths and settings. Do not modify the development WSL, Windows host, or other WSL distributions. Do not unregister or reinstall any distribution.
+- Bootstrap guarantees only the base toolchain. Before running the task, check the Python, Conda, Node, project dependencies, and application installation actually required by the tests. If RunWarden or Managed Hook is missing, do not report the environment as fully ready.
+- Do not expand the test scope on your own or treat local test commands as remote test results. Start remote commands over SSH from the development environment. Report test failures as failures; do not mark steps that were not run as passed.
 
 ## Record and report
 
-记录实际连接的 WSL name、endpoint、源码 branch/HEAD/dirty 状态、源码传输命令及退出码，以及每条远端测试/必要命令和退出码。日志和最终回复不得包含登录密码。失败、阻断或未运行的步骤应明确列出；只有实际成功执行的任务才报告通过。
+Record the actual WSL name, endpoint, source branch/HEAD/dirty state, source transfer command and exit code, and each remote test or required command and its exit code. Logs and final responses must not contain the login password. Clearly list failed, blocked, and unrun steps; report success only for tasks that were actually completed successfully.
