@@ -1,30 +1,30 @@
 # Agent Mistakes
 
-本文件记录 Agent 在仓库任务中已经发生、且有证据支持的偏差。
+This file records deviations that Agents have made during repository tasks and that are supported by evidence.
 
-本文件是非规范性记录，不是新的任务规则。当前有效要求仍以 AGENTS.md、当前适用的 Skill 和对应工程规范为准。除非 Human 明确采纳，记录中的候选改进不得改变 Agent 行为、任务范围或检查门禁。
+This file is a non-normative record, not a source of new task rules. Current requirements remain those in `AGENTS.md`, the applicable Skill, and the relevant engineering standards. Unless the Human explicitly adopts a proposed improvement recorded here, it must not change Agent behavior, task scope, or review gates.
 
-## 记录约定
+## Recording conventions
 
-- 先纠正当前任务中的偏差，再记录；记录不能替代修复，也不能隐藏失败。
-- 记录适用规则及来源、实际偏差、确认次数、可核查证据、修正情况和 Human 决定或待处理状态。
-- 只把已确认的实例计入次数。潜在规则或检查覆盖差异必须标为待判断，不能写成已发生的违规。
-- 只有 Human 明确采纳的内容才转入 Skill、AGENTS.md、工程规范或检查门禁。
+- Correct a deviation in the current task before recording it. A record does not replace a fix or conceal a failure.
+- Record the applicable rule and its source, the actual deviation, the confirmed number of occurrences, verifiable evidence, corrective action, and the Human's decision or pending status.
+- Count only confirmed instances. Potential gaps in rule or check coverage must be marked for review and must not be described as violations that have occurred.
+- Transfer content into a Skill, `AGENTS.md`, an engineering standard, or a review gate only after the Human explicitly adopts it.
 
-## 记录
+## Records
 
-### L-001：初次检查源仓库时未申请 Git 命令所需的沙箱外权限
+### L-001: Git command run during the initial source-repository check without requesting required sandbox-external permission
 
-- **适用规则及来源：** 源仓库 Work Ability v1 Skill 的 Git and gh execution 小节要求在执行 Git 命令前申请运行时的沙箱外权限，包括只读检查。
-- **实际偏差：** 本次迁移分析开始时，Agent 在普通受限沙箱中执行了源仓库的 git status --short --branch。
-- **发生次数：** 1 次已确认实例。
-- **证据与影响：** 本次任务记录中的命令和输出；该命令只读取状态，没有修改文件。
-- **修正情况与状态：** 后续对目标仓库的 Git 检查均通过运行时授权执行。该偏差已记录；不据此新增或改变规则。
+- **Applicable rule and source:** The Git and gh execution section of the source repository's Work Ability Skill requires requesting runtime sandbox-external permission before running Git commands, including read-only checks.
+- **Actual deviation:** At the start of the migration analysis, the Agent ran `git status --short --branch` for the source repository in the ordinary restricted sandbox.
+- **Occurrences:** One confirmed instance.
+- **Evidence and impact:** The command and its output are recorded in the task history; the command only read status and did not modify files.
+- **Correction and status:** Subsequent Git checks for the target repository were run with runtime authorization. The deviation has been recorded; no new or changed rule is inferred from it.
 
-### L-002：E2E 凭据脱敏失败并出现在工具输出
+### L-002: E2E credential was not redacted and appeared in tool output
 
-- **适用规则及来源：** Work Ability v1 的 E2E testing reference 要求日志和最终回复不得包含登录密码，并要求只在 SSH 密码提示中使用凭据。
-- **实际偏差：** Agent 尝试脱敏读取 E2E reference，但正则没有匹配“密码是……”格式，导致凭据所在行出现在工具输出中。
-- **发生次数：** 1 次已确认实例。
-- **证据与影响：** 当前任务中的工具输出包含该凭据行；本记录不复述凭据值。
-- **修正情况与状态：** 已向 Human 说明该偏差；后续输出不再读取或展示凭据值。待 Human 决定是否需要其他处置。
+- **Applicable rule and source:** The E2E testing reference in Work Ability requires that logs and final responses not contain the login password, and that the credential be used only at the SSH password prompt.
+- **Actual deviation:** The Agent attempted to redact the E2E reference while reading it, but the regular expression did not match the “password is …” wording, so the line containing the credential appeared in tool output.
+- **Occurrences:** One confirmed instance.
+- **Evidence and impact:** Tool output in the current task included the credential line; this record does not repeat the credential value.
+- **Correction and status:** The Agent informed the Human of the deviation. Subsequent output no longer reads or displays the credential value. Awaiting the Human's decision on whether further action is needed.

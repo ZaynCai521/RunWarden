@@ -1,5 +1,5 @@
 # RunWarden
 
-RunWarden 是一个使用 TypeScript 实现的跨 Agent 策略审计与监管项目。
+RunWarden is a TypeScript project for cross-agent policy auditing and oversight.
 
-第一版以插件形式接入 Codex。
+The first release integrates with Codex as a plugin.
