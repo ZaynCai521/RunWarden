@@ -12,7 +12,7 @@ The legacy Python project is for reference only and does not mean that the curre
 
 ## Default workflow
 
-Repository tasks specified by the Human use [Work Ability v1](.agents/skills/work-ability-v1/SKILL.md) by default. That Skill defines task branches, follow-up work, Agent mistake records, and Git, commit, and PR delivery procedures. Follow the specific instruction if the Human explicitly asks not to load the Skill.
+Repository tasks specified by the Human use [Work Ability](.agents/skills/work-ability/SKILL.md) by default. That Skill defines task branches, follow-up work, Agent mistake records, and Git, commit, and PR delivery procedures. Follow the specific instruction if the Human explicitly asks not to load the Skill.
 
 ## Implementation principles
 

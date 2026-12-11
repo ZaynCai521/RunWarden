@@ -15,7 +15,7 @@ This file is a non-normative record, not a source of new task rules. Current req
 
 ### L-001: Git command run during the initial source-repository check without requesting required sandbox-external permission
 
-- **Applicable rule and source:** The Git and gh execution section of the source repository's Work Ability v1 Skill requires requesting runtime sandbox-external permission before running Git commands, including read-only checks.
+- **Applicable rule and source:** The Git and gh execution section of the source repository's Work Ability Skill requires requesting runtime sandbox-external permission before running Git commands, including read-only checks.
 - **Actual deviation:** At the start of the migration analysis, the Agent ran `git status --short --branch` for the source repository in the ordinary restricted sandbox.
 - **Occurrences:** One confirmed instance.
 - **Evidence and impact:** The command and its output are recorded in the task history; the command only read status and did not modify files.
@@ -23,7 +23,7 @@ This file is a non-normative record, not a source of new task rules. Current req
 
 ### L-002: E2E credential was not redacted and appeared in tool output
 
-- **Applicable rule and source:** The E2E testing reference in Work Ability v1 requires that logs and final responses not contain the login password, and that the credential be used only at the SSH password prompt.
+- **Applicable rule and source:** The E2E testing reference in Work Ability requires that logs and final responses not contain the login password, and that the credential be used only at the SSH password prompt.
 - **Actual deviation:** The Agent attempted to redact the E2E reference while reading it, but the regular expression did not match the “password is …” wording, so the line containing the credential appeared in tool output.
 - **Occurrences:** One confirmed instance.
 - **Evidence and impact:** Tool output in the current task included the credential line; this record does not repeat the credential value.

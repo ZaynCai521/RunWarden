@@ -1,5 +1,5 @@
 interface:
-  display_name: "Work Ability v1"
+  display_name: "Work Ability"
   short_description: "Complete Human-specified tasks and handle Git and PR delivery as required"
   default_prompt: "Complete the Human-specified repository task using applicable Git and PR conventions."
 policy:

@@ -1,9 +1,9 @@
 ---
-name: work-ability-v1
+name: work-ability
 description: Default workflow for Human-specified repository tasks; apply the repository's Git commit and GitHub pull request conventions when requested.
 ---
 
-# Work Ability v1
+# Work Ability
 
 Complete the task currently specified by the Human. A task may involve a single code or documentation change, or may include local commits or publishing to GitHub; a PR or Active Spec is not required in advance.
 
