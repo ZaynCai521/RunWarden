@@ -1,0 +1,25 @@
+{
+  "name": "runwarden-policy-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A small, agent-independent policy engine for RunWarden.",
+  "exports": {
+    ".": {
+      "types": "./dist/src/index.d.ts",
+      "import": "./dist/src/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}
