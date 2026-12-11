@@ -13,7 +13,7 @@ description: Default workflow for Human-specified repository tasks; apply the re
 
 开始任何文件写入前，检查当前分支、工作区、相关本地/远端分支及 PR 状态。保留并核对所有现有未提交修改，不覆盖或丢弃用户内容。若当前分支明确对应同一项尚未完成的变更集，继续使用该分支；若位于 `main`，先确认没有需要保留的未提交改动，再同步最新 `origin/main` 并为新任务创建专用分支。当前位于其他任务分支、存在与本任务无关的未提交修改或分支归属/PR 状态无法确定时，停止写入并向 Human 确认，不自动切换分支或清理修改。
 
-PR 合并后该变更集完成。按下文完成合并后清理流程时，可以删除该任务对应的本地分支；不得因此删除远端分支或其他分支/worktree。
+PR 合并后该变更集完成。按下文的合并后清理流程，只删除该 PR 对应的远端任务分支和本地任务分支，并执行一次 `git fetch -p`；不得删除其他分支或 worktree。
 
 ## Follow-up tracking
 
@@ -95,4 +95,4 @@ PR 标题、正文及正文内容均使用英文。`Changes` 使用项目符号�
 4. Push 后查询并观察该 PR 的实际 CI 状态，直到检查完成或出现失败；可使用 `/usr/bin/gh pr checks` 等命令。只报告 GitHub 上可见的实际结果，不依据工作流文件推断 CI 已通过。若检查失败，报告失败项；后续修复仍留在同一分支，并在再次 Push 前等待 Human 明确允许发布。
 5. CI 完成后报告结果并等待 Human 在 GitHub 检查。只有 Human 明确确认检查通过后，才提供待审核的 Squash and Merge 提交信息；此时不要合并。
 6. 提交标题使用 `<type>(<scope>): <description> (#<PR-number>)`，保留实际 PR 编号。正文使用提交信息中经 Human 审核通过的正文。只有 Human 确认提交信息无误并明确要求合并后，才执行 Squash and Merge；若 PR 仍为 Draft，仅在该合并指示之后将其标记为 Ready，以完成获准的合并。
-7. 确认 GitHub 显示合并成功后，切换到本地 `main`，从 `origin/main` 执行仅快进更新，然后删除本地已合并的任务分支。若合并未成功、更新 main 失败或无法确认任务分支已合并，停止清理并报告状态。不得自动合并，也不得删除远端分支。
+7. 确认 GitHub 显示合并成功后，先删除该 PR 对应的远端任务分支；若远端仍有该分支，使用 `git push <remote> --delete <head-branch>` 删除，若 GitHub 已自动删除则确认它已不存在。然后切换到本地 `main`，从 `origin/main` 执行仅快进更新；更新成功后删除本地已合并的任务分支，最后执行一次 `git fetch -p`。若合并未成功、删除远端分支状态不明、更新 `main` 失败或无法确认任务分支已合并，停止清理并报告状态。不得自动合并，也不得删除其他分支或 worktree。
