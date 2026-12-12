@@ -29,5 +29,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build and run policy engine tests
+      - name: Build and run policy and Codex hook tests
         run: npm test
