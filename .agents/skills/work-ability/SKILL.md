@@ -62,6 +62,8 @@ Confirm that both `node` and `npm` resolve to that Linux directory before runnin
 
 ## WSL E2E testing
 
+For work performed inside the prepared E2E WSL, use the `GPT-6 Luna` model with `medium` reasoning effort. Select it before starting the WSL-side test work.
+
 When the Human specifies a prepared WSL E2E environment and asks to run tests or experiments, first read the [E2E testing reference](references/e2e-testing.md), then connect, transfer the current worktree, and perform the requested task. This process does not create or reinstall WSL, install the full base toolchain, or invoke the archived multi-role workflow.
 
 ## Git and gh execution

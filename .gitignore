@@ -31,4 +31,7 @@ lerna-debug.log*
 Thumbs.db
 
 # RunWarden python version
-/RunWarden-py/
+/RunWarden-py
+
+# Agent work dir
+/.codex/
