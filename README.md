@@ -1,6 +1,12 @@
-# RunWarden
+<p align="center">
+  <img src="logo.png" alt="RunWarden logo" width="180">
+</p>
 
-RunWarden is a TypeScript project for cross-agent policy auditing and oversight.
+<h1 align="center">RunWarden</h1>
+
+<p align="center">
+  A TypeScript project for cross-agent policy auditing and oversight.
+</p>
 
 The first release integrates with Codex as a plugin.
 
