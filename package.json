@@ -13,7 +13,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js"
+    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js"
   },
   "dependencies": {
     "yaml": "^2.9.1"
