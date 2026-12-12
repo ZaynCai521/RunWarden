@@ -43,3 +43,7 @@ The hooks redact common credential patterns from logged targets and store only a
 and digest of tool responses. A policy effect of `ask` is recorded and surfaced as a
 warning; it does not create a Codex approval prompt. Codex's normal permission behavior
 remains active.
+
+## License
+
+RunWarden is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
