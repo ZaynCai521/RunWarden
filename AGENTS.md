@@ -12,7 +12,27 @@ The legacy Python project is for reference only and does not mean that the curre
 
 ## Default workflow
 
-Repository tasks specified by the Human use [Work Ability](.agents/skills/work-ability/SKILL.md) by default. That Skill defines task branches, follow-up work, Agent mistake records, and Git, commit, and PR delivery procedures. Follow the specific instruction if the Human explicitly asks not to load the Skill.
+Repository tasks specified by the Human use the `work-ability` Skill by default. Load it by name. It defines task branches, follow-up work, Agent mistake records, and Git, commit, and PR delivery procedures. Follow the specific instruction if the Human explicitly asks not to load the Skill.
+
+This repository's Agent Mistakes log is [agent-mistakes.md](agent-mistakes.md).
+
+## Test environment and commands
+
+Python tests and checks use the Conda `rward` environment. The Conda executable is `/home/user1/miniconda3/condabin/conda`; prefix commands with `/home/user1/miniconda3/condabin/conda run -n rward`. Do not rely on `conda`, `python`, or `ruff` being on the current shell's `PATH`.
+
+Node.js is installed with nvm under WSL/Linux. The currently available path is `/home/user1/.nvm/versions/node/v24.18.0/bin`. Before running npm, Vite, or TypeScript commands, put it at the front of `PATH` in the current shell:
+
+```bash
+export PATH="/home/user1/.nvm/versions/node/v24.18.0/bin:$PATH"
+node --version
+npm --version
+```
+
+Confirm that both `node` and `npm` resolve to that Linux directory before running them. Even when invoking `npm` directly from that directory, set `PATH` first so npm's shebang and build scripts can find Linux `node`. Do not invoke `node.exe`, Windows-side `npm`, or Windows Node paths under `/mnt/...`. If a message such as “WSL 1 is not supported” appears, first check command resolution paths; do not infer from that message that the current environment is WSL 1.
+
+## Prepared WSL E2E environment
+
+When the Human specifies the prepared RunWarden E2E WSL and asks to run tests or experiments, follow the E2E procedure in the global `work-ability` Skill. Transfer the current worktree to `/home/e2e/RunWarden`. Before running a task, check the actual Python, Conda, Node, project dependencies, and application installation required by the tests. The base toolchain readiness status does not mean RunWarden or Managed Hook is installed or that a specific test is ready.
 
 ## Implementation principles
 
