@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "runwarden",
+  "version": "0.1.0",
+  "description": "Local policy auditing and tool-call governance for Codex.",
+  "keywords": ["governance", "security", "policy", "codex", "hooks"],
+  "paths": {
+    "hooks": "hooks/hooks.json"
+  }
+}
