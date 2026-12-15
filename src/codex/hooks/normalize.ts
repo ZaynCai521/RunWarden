@@ -36,9 +36,9 @@ function toPosixPath(value: string): string {
   return value.replaceAll("\\", "/");
 }
 
-export function normalizePolicyTarget(target: string, cwd: string, workspaceRoot: string): string {
+export function normalizePolicyTarget(target: string, cwd: string, pathBase: string): string {
   const absoluteTarget = resolve(cwd, target);
-  const relativeTarget = relative(workspaceRoot, absoluteTarget);
+  const relativeTarget = relative(pathBase, absoluteTarget);
 
   if (relativeTarget === "") {
     return ".";
@@ -59,9 +59,9 @@ function fileAction(
   actionType: Extract<ActionType, "file_read" | "file_write" | "file_delete">,
   target: string,
   cwd: string,
-  workspaceRoot: string,
+  pathBase: string,
 ): PolicyAction {
-  return { actionType, target: normalizePolicyTarget(target, cwd, workspaceRoot) };
+  return { actionType, target: normalizePolicyTarget(target, cwd, pathBase) };
 }
 
 function getString(record: Record<string, unknown>, ...fields: string[]): string | undefined {
@@ -111,7 +111,7 @@ function parseApplyPatch(command: string): PatchFile[] | undefined {
   return files.length === 0 ? undefined : files;
 }
 
-function resolveApplyPatch(event: CodexHookEvent, workspaceRoot: string): ToolActionResolution {
+function resolveApplyPatch(event: CodexHookEvent, pathBase: string): ToolActionResolution {
   if (!isRecord(event.tool_input) || typeof event.tool_input.command !== "string") {
     return { kind: "unknown", reason: "apply_patch input did not contain a patch command." };
   }
@@ -124,21 +124,21 @@ function resolveApplyPatch(event: CodexHookEvent, workspaceRoot: string): ToolAc
   const actions: PolicyAction[] = [];
   for (const file of files) {
     if (file.operation === "add") {
-      actions.push(fileAction("file_write", file.path, event.cwd, workspaceRoot));
+      actions.push(fileAction("file_write", file.path, event.cwd, pathBase));
     } else if (file.operation === "delete") {
-      actions.push(fileAction("file_delete", file.path, event.cwd, workspaceRoot));
+      actions.push(fileAction("file_delete", file.path, event.cwd, pathBase));
     } else if (file.moveTo !== undefined) {
-      actions.push(fileAction("file_delete", file.path, event.cwd, workspaceRoot));
-      actions.push(fileAction("file_write", file.moveTo, event.cwd, workspaceRoot));
+      actions.push(fileAction("file_delete", file.path, event.cwd, pathBase));
+      actions.push(fileAction("file_write", file.moveTo, event.cwd, pathBase));
     } else {
-      actions.push(fileAction("file_write", file.path, event.cwd, workspaceRoot));
+      actions.push(fileAction("file_write", file.path, event.cwd, pathBase));
     }
   }
 
   return { kind: "known", actions };
 }
 
-function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolActionResolution {
+function resolveMcpFileTool(event: CodexHookEvent, pathBase: string): ToolActionResolution {
   const separator = event.tool_name.lastIndexOf("__");
   const toolSuffix = separator < 0 ? "" : event.tool_name.slice(separator + 2);
 
@@ -153,7 +153,7 @@ function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolA
     }
     return {
       kind: "known",
-      actions: paths.map((path) => fileAction("file_read", path as string, event.cwd, workspaceRoot)),
+      actions: paths.map((path) => fileAction("file_read", path as string, event.cwd, pathBase)),
     };
   }
 
@@ -166,8 +166,8 @@ function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolA
     return {
       kind: "known",
       actions: [
-        fileAction("file_delete", source, event.cwd, workspaceRoot),
-        fileAction("file_write", destination, event.cwd, workspaceRoot),
+        fileAction("file_delete", source, event.cwd, pathBase),
+        fileAction("file_write", destination, event.cwd, pathBase),
       ],
     };
   }
@@ -181,8 +181,8 @@ function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolA
     return {
       kind: "known",
       actions: [
-        fileAction("file_read", source, event.cwd, workspaceRoot),
-        fileAction("file_write", destination, event.cwd, workspaceRoot),
+        fileAction("file_read", source, event.cwd, pathBase),
+        fileAction("file_write", destination, event.cwd, pathBase),
       ],
     };
   }
@@ -195,19 +195,19 @@ function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolA
   if (MCP_READ_TOOLS.has(toolSuffix)) {
     return {
       kind: "known",
-      actions: [fileAction("file_read", target, event.cwd, workspaceRoot)],
+      actions: [fileAction("file_read", target, event.cwd, pathBase)],
     };
   }
   if (MCP_WRITE_TOOLS.has(toolSuffix)) {
     return {
       kind: "known",
-      actions: [fileAction("file_write", target, event.cwd, workspaceRoot)],
+      actions: [fileAction("file_write", target, event.cwd, pathBase)],
     };
   }
   if (toolSuffix === "delete_file") {
     return {
       kind: "known",
-      actions: [fileAction("file_delete", target, event.cwd, workspaceRoot)],
+      actions: [fileAction("file_delete", target, event.cwd, pathBase)],
     };
   }
 
@@ -216,17 +216,17 @@ function resolveMcpFileTool(event: CodexHookEvent, workspaceRoot: string): ToolA
 
 export function resolveToolActions(
   event: CodexHookEvent,
-  workspaceRoot: string,
+  pathBase: string,
 ): ToolActionResolution {
   try {
     if (event.tool_name === "Bash") {
       return resolveBash(event);
     }
     if (event.tool_name === "apply_patch") {
-      return resolveApplyPatch(event, workspaceRoot);
+      return resolveApplyPatch(event, pathBase);
     }
     if (event.tool_name.startsWith("mcp__")) {
-      return resolveMcpFileTool(event, workspaceRoot);
+      return resolveMcpFileTool(event, pathBase);
     }
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);

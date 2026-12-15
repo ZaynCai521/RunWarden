@@ -52,8 +52,8 @@ test("reports invalid JSON on stderr and exits with status 2", async () => {
 });
 
 test("fails closed when a PreToolUse handler error occurs", async () => {
-  await withWorkspace(undefined, async ({ root, stateDirectory }) => {
-    const event = hookEvent({ cwd: resolve(root, "missing-workspace") });
+  await withWorkspace(undefined, async ({ stateDirectory }) => {
+    const event = hookEvent({ cwd: "" });
     const result = runEntry(JSON.stringify(event), stateDirectory);
 
     assert.equal(result.error, undefined);

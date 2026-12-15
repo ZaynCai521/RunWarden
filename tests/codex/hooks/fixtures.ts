@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +7,7 @@ import type { CodexHookEvent } from "../../../src/codex/hooks/types.js";
 export interface WorkspaceFixture {
   readonly root: string;
   readonly stateDirectory: string;
+  readonly codexHome: string;
 }
 
 export async function withWorkspace<T>(
@@ -17,22 +17,24 @@ export async function withWorkspace<T>(
   const temporaryDirectory = await mkdtemp(join(tmpdir(), "runwarden-codex-test-"));
   const root = join(temporaryDirectory, "workspace");
   const stateDirectory = join(temporaryDirectory, "state");
+  const codexHome = join(temporaryDirectory, "codex-home");
   const previousXdgStateHome = process.env.XDG_STATE_HOME;
   const previousLocalAppData = process.env.LOCALAPPDATA;
+  const previousCodexHome = process.env.CODEX_HOME;
   process.env.XDG_STATE_HOME = stateDirectory;
   process.env.LOCALAPPDATA = stateDirectory;
+  process.env.CODEX_HOME = codexHome;
 
   try {
-    await mkdir(root);
-    execFileSync("git", ["init", "--quiet", root], { stdio: "ignore" });
+    await mkdir(root, { recursive: true });
 
     if (policySource !== undefined) {
-      const configDirectory = join(root, "config");
-      await mkdir(configDirectory);
-      await writeFile(join(configDirectory, "policy.yaml"), policySource, "utf8");
+      const policyDirectory = join(codexHome, "runwarden");
+      await mkdir(policyDirectory, { recursive: true });
+      await writeFile(join(policyDirectory, "policy.yaml"), policySource, "utf8");
     }
 
-    return await run({ root, stateDirectory });
+    return await run({ root, stateDirectory, codexHome });
   } finally {
     if (previousXdgStateHome === undefined) {
       delete process.env.XDG_STATE_HOME;
@@ -43,6 +45,11 @@ export async function withWorkspace<T>(
       delete process.env.LOCALAPPDATA;
     } else {
       process.env.LOCALAPPDATA = previousLocalAppData;
+    }
+    if (previousCodexHome === undefined) {
+      delete process.env.CODEX_HOME;
+    } else {
+      process.env.CODEX_HOME = previousCodexHome;
     }
     await rm(temporaryDirectory, { recursive: true, force: true });
   }

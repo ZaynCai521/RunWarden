@@ -9,21 +9,25 @@ import type { CodexHookEvent } from "../../../src/codex/hooks/types.js";
 import { hookEvent } from "./fixtures.js";
 
 const workspaceRoot = resolve("/tmp/runwarden-workspace");
+const sessionCwd = resolve(workspaceRoot, "nested");
 
 function resolveEvent(toolName: string, toolInput: unknown): ReturnType<typeof resolveToolActions> {
   return resolveToolActions(
-    hookEvent({ cwd: workspaceRoot, tool_name: toolName, tool_input: toolInput }),
-    workspaceRoot,
+    hookEvent({ cwd: sessionCwd, tool_name: toolName, tool_input: toolInput }),
+    sessionCwd,
   );
 }
 
-test("normalizes targets inside and outside the workspace", () => {
-  assert.equal(normalizePolicyTarget("../README.md", `${workspaceRoot}/nested`, workspaceRoot), "README.md");
+test("normalizes targets against the session cwd", () => {
+  assert.equal(normalizePolicyTarget("src/file.ts", sessionCwd, sessionCwd), "src/file.ts");
   assert.equal(
-    normalizePolicyTarget("../../outside.txt", `${workspaceRoot}/nested`, workspaceRoot),
-    resolve(`${workspaceRoot}/nested`, "../../outside.txt").replaceAll("\\", "/"),
+    normalizePolicyTarget("../README.md", sessionCwd, sessionCwd),
+    resolve(sessionCwd, "../README.md").replaceAll("\\", "/"),
   );
-  assert.equal(normalizePolicyTarget(workspaceRoot, workspaceRoot, workspaceRoot), ".");
+  assert.equal(
+    normalizePolicyTarget(workspaceRoot, sessionCwd, sessionCwd),
+    workspaceRoot.replaceAll("\\", "/"),
+  );
 });
 
 test("extracts the Bash command as a command_run action", () => {
