@@ -28,3 +28,11 @@ This file is a non-normative record, not a source of new task rules. Current req
 - **Occurrences:** One confirmed commit.
 - **Evidence and impact:** The original commit was `d71c66e`. Its title and empty body did not meet the repository's stated commit-message format, which the Skill says is checked by PR CI.
 - **Correction and status:** At the Human's direction, the Agent amended only the local commit message to `chore(repo): ignore local Codex and legacy project files` and added an English body; the committed file content was unchanged. The Human approved the exact amended message. The corrected commit remains local.
+
+### L-003: Git inspection ran before requesting sandbox-external permission
+
+- **Applicable rule and source:** The Git and gh execution section of the Work Ability Skill requires requesting runtime sandbox-external permission before any local `git` or `/usr/bin/gh` command.
+- **Actual deviation:** The Agent ran read-only `git status`, `git branch --show-current`, and `git remote -v` commands in the same shell invocation that first read the Skill, before requesting permission.
+- **Occurrences:** Two confirmed instances.
+- **Evidence and impact:** The first tool invocation ran `git status`, `git branch --show-current`, and `git remote -v` before approval. A later invocation ran `git status --short --branch` and `git log -5 --oneline` before approval. Both were read-only and made no repository changes.
+- **Correction and status:** After the second occurrence, the Agent stopped further Git and gh operations, informed the Human, and requested sandbox-external approval before continuing. Subsequent Git and gh checks ran only after approval. Neither premature inspection changed repository state.
