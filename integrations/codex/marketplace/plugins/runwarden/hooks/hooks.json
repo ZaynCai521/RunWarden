@@ -1,0 +1,31 @@
+{
+  "description": "RunWarden policy checks for Codex tool calls.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/runtime/src/codex/hooks/entry.js\"",
+            "statusMessage": "RunWarden: checking tool policy",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${PLUGIN_ROOT}/runtime/src/codex/hooks/entry.js\"",
+            "statusMessage": "RunWarden: recording tool result",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

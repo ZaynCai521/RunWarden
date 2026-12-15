@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "license": "Apache-2.0",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "type": "module",
   "description": "A small, agent-independent policy engine for RunWarden.",
   "exports": {
@@ -12,9 +15,12 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/package-codex-plugin.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js"
+    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/paths.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js && node dist/tests/codex/installer.test.js",
+    "codex:install": "node integrations/codex/bin/runwarden-codex.mjs install",
+    "codex:status": "node integrations/codex/bin/runwarden-codex.mjs status",
+    "codex:uninstall": "node integrations/codex/bin/runwarden-codex.mjs uninstall"
   },
   "dependencies": {
     "yaml": "^2.9.1"

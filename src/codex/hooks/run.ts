@@ -1,13 +1,11 @@
-import { execFileSync } from "node:child_process";
-import { join } from "node:path";
+import { resolve } from "node:path";
+import { resolveRunWardenPolicyPath } from "../paths.js";
 import { loadPolicy } from "../../policy/load-policy.js";
 import { evaluateAction } from "../../policy/evaluate.js";
 import { POLICY_EFFECTS, type PolicyDecision, type PolicyEffect, type PolicyRule } from "../../policy/types.js";
 import { appendAuditRecord, safeAuditTarget, summarizeToolResponse } from "./audit.js";
 import { resolveToolActions, type ToolActionResolution } from "./normalize.js";
 import type { CodexHookEvent } from "./types.js";
-
-const POLICY_PATH = "config/policy.yaml";
 
 export interface HookResponse {
   readonly systemMessage?: string;
@@ -16,14 +14,6 @@ export interface HookResponse {
     readonly permissionDecision: "deny";
     readonly permissionDecisionReason: string;
   };
-}
-
-function workspaceRoot(cwd: string): string {
-  return execFileSync("git", ["rev-parse", "--show-toplevel"], {
-    cwd,
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "ignore"],
-  }).trim();
 }
 
 function mostRestrictiveEffect(decisions: readonly PolicyDecision[]): PolicyEffect {
@@ -93,10 +83,10 @@ function denyResponse(reason: string): HookResponse {
   };
 }
 
-async function handlePreToolUse(event: CodexHookEvent, root: string): Promise<HookResponse | undefined> {
-  const resolution = resolveToolActions(event, root);
+async function handlePreToolUse(event: CodexHookEvent, sessionCwd: string): Promise<HookResponse | undefined> {
+  const resolution = resolveToolActions(event, sessionCwd);
   if (resolution.kind === "unknown") {
-    await appendSafely(root, {
+    await appendSafely(sessionCwd, {
       event: "unknown_tool",
       sessionId: event.session_id,
       turnId: event.turn_id,
@@ -112,12 +102,12 @@ async function handlePreToolUse(event: CodexHookEvent, root: string): Promise<Ho
 
   let decisions: PolicyDecision[];
   try {
-    const policy = await loadPolicy(join(root, POLICY_PATH));
+    const policy = await loadPolicy(resolveRunWardenPolicyPath());
     decisions = resolution.actions.map((action) => evaluateAction(action, policy));
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    const reason = "RunWarden could not load or evaluate the workspace policy; this tool call was blocked.";
-    await appendSafely(root, {
+    const reason = "RunWarden could not load or evaluate the configured user policy; this tool call was blocked.";
+    await appendSafely(sessionCwd, {
       event: "policy_error",
       sessionId: event.session_id,
       turnId: event.turn_id,
@@ -134,7 +124,7 @@ async function handlePreToolUse(event: CodexHookEvent, root: string): Promise<Ho
   const effect = mostRestrictiveEffect(decisions);
   const matchedRules = uniqueMatchedRules(decisions);
   const disposition = effect === "deny" ? "blocked" : "passed_to_codex";
-  await appendSafely(root, {
+  await appendSafely(sessionCwd, {
     event: "policy_decision",
     sessionId: event.session_id,
     turnId: event.turn_id,
@@ -182,9 +172,9 @@ async function handlePreToolUse(event: CodexHookEvent, root: string): Promise<Ho
   return undefined;
 }
 
-async function handlePostToolUse(event: CodexHookEvent, root: string): Promise<void> {
-  const resolution = resolveToolActions(event, root);
-  await appendSafely(root, {
+async function handlePostToolUse(event: CodexHookEvent, sessionCwd: string): Promise<void> {
+  const resolution = resolveToolActions(event, sessionCwd);
+  await appendSafely(sessionCwd, {
     event: "tool_result",
     sessionId: event.session_id,
     turnId: event.turn_id,
@@ -197,13 +187,13 @@ async function handlePostToolUse(event: CodexHookEvent, root: string): Promise<v
 }
 
 export async function handleCodexHook(event: CodexHookEvent): Promise<HookResponse | undefined> {
-  const root = workspaceRoot(event.cwd);
+  const sessionCwd = resolve(event.cwd);
 
   if (event.hook_event_name === "PreToolUse") {
-    return handlePreToolUse(event, root);
+    return handlePreToolUse(event, sessionCwd);
   }
   if (event.hook_event_name === "PostToolUse") {
-    await handlePostToolUse(event, root);
+    await handlePostToolUse(event, sessionCwd);
     return undefined;
   }
 

@@ -1,0 +1,17 @@
+{
+  "name": "runwarden",
+  "owner": {
+    "name": "RunWarden"
+  },
+  "plugins": [
+    {
+      "name": "runwarden",
+      "description": "Local policy auditing and tool-call governance for Codex.",
+      "source": {
+        "source": "local",
+        "path": "./plugins/runwarden"
+      },
+      "category": "Coding"
+    }
+  ]
+}
