@@ -10,21 +10,44 @@
 
 The first release integrates with Codex as a plugin.
 
-## Codex hook handlers
+## Codex plugin
 
-This change implements the Codex hook handlers, but does not register them in project configuration or package an installable plugin. The E2E test used a temporary project-level `.codex/hooks.json`; it is not part of the committed source. The follow-up plugin work will provide the installation and registration path.
+RunWarden installs as a current-user Codex plugin. It registers its bundled hooks through Codex's
+plugin system and does not add project-level hooks or require the current directory to be a Git
+repository. Node.js 22 or newer is required.
 
-Build the TypeScript project to generate the hook entry point under `dist/`:
+From the repository directory, install dependencies, build the self-contained plugin package, and
+run the installer:
 
 ```bash
 npm install
 npm run build
+node integrations/codex/bin/runwarden-codex.mjs install
 ```
 
-When the hooks are registered, review and trust them in Codex with `/hooks`. The pre-tool
-handler evaluates `Bash`, `apply_patch`, and the explicitly mapped filesystem MCP tool names against
-`config/policy.yaml`. Other observed tools are recorded as unknown and left to Codex's
-normal permissions. The post-tool hook records tool results after execution.
+The installer uses `CODEX_HOME`, falling back to `~/.codex`. To target another Codex profile, pass
+`--codex-home <directory>` to any installer command. It registers the local marketplace, installs
+and verifies `runwarden@runwarden`, and creates `$CODEX_HOME/runwarden/policy.yaml` from
+`config/policy.yaml` only when that policy file does not already exist. Then open Codex's `/plugins`
+page to review and trust RunWarden's hooks.
+
+Use the following commands to inspect or remove the plugin:
+
+```bash
+node integrations/codex/bin/runwarden-codex.mjs status
+node integrations/codex/bin/runwarden-codex.mjs uninstall
+```
+
+Uninstall removes the plugin and its marketplace registration, while retaining the policy and audit
+data. Status reports the plugin state, policy file path, and count of audit log files.
+
+The `PreToolUse` handler loads the user-level YAML policy and evaluates `Bash`, `apply_patch`, and
+the explicitly mapped filesystem MCP tool names. File patterns are matched relative to the session's
+`cwd`; targets outside it are handled as absolute paths. This works in any directory, including one
+without `.git`. The existing policy semantics are preserved: `allow` leaves Codex permissions
+unchanged, `deny` blocks the tool call, and `ask` reports a review message without opening a Codex
+approval prompt. Policy load and evaluation errors still fail closed for `PreToolUse`. Other tools
+are recorded as unknown and left to Codex's normal permissions. `PostToolUse` records tool results.
 
 Audit records are appended as JSONL outside the repository, partitioned by workspace and
 Codex session:
@@ -40,9 +63,7 @@ The MCP adapter recognizes these tool-name suffixes: `read_file`, `read_text_fil
 `copy_file`. Other MCP tools are recorded as unknown.
 
 The hooks redact common credential patterns from logged targets and store only a summary
-and digest of tool responses. A policy effect of `ask` is recorded and surfaced as a
-warning; it does not create a Codex approval prompt. Codex's normal permission behavior
-remains active.
+and digest of tool responses. Prompt auditing and project-level policy overrides are not included.
 
 ## License
 
