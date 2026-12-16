@@ -1,5 +1,5 @@
 import { errorResponse, type HookResponse } from "./run.js";
-import { type HookEvent, parseHookEvent, isRecord } from "./types.js";
+import { isRecord } from "./types.js";
 
 function writeResponse(response: HookResponse | undefined): void {
   if (response !== undefined) {
@@ -16,7 +16,7 @@ async function readStdin(): Promise<string> {
   return input;
 }
 
-export async function runEntry(handle: (event: HookEvent) => Promise<HookResponse | undefined>): Promise<void> {
+export async function runEntry(handle: (raw: unknown) => Promise<HookResponse | undefined>): Promise<void> {
   let raw: unknown;
   try {
     raw = JSON.parse(await readStdin()) as unknown;
@@ -32,8 +32,7 @@ export async function runEntry(handle: (event: HookEvent) => Promise<HookRespons
     : undefined;
 
   try {
-    const event = parseHookEvent(raw);
-    writeResponse(await handle(event));
+    writeResponse(await handle(raw));
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
     process.stderr.write(`RunWarden hook error: ${detail}\n`);

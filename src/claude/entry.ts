@@ -1,7 +1,8 @@
 import { runEntry } from "../hooks/entry.js";
 import { fileAction, resolveBash, resolveMcpFileTool } from "../hooks/normalize.js";
 import { handleHook, type HookAdapter } from "../hooks/run.js";
-import { isRecord } from "../hooks/types.js";
+import { isRecord, parseHookEvent } from "../hooks/types.js";
+import { reconcileRejections } from "./rejections.js";
 
 const adapter: HookAdapter = {
   agent: "claude",
@@ -34,4 +35,11 @@ const adapter: HookAdapter = {
   },
 };
 
-void runEntry((event) => handleHook(event, adapter));
+void runEntry(async (raw) => {
+  if (isRecord(raw) && (raw.hook_event_name === "UserPromptSubmit" ||
+      raw.hook_event_name === "Stop" || raw.hook_event_name === "SessionEnd")) {
+    await reconcileRejections(raw, raw.hook_event_name);
+    return undefined;
+  }
+  return handleHook(parseHookEvent(raw), adapter);
+});

@@ -52,9 +52,11 @@ npm run claude:install
 
 The installer initializes the policy and registers the local marketplace at
 `dist/claude-marketplace`. Start a new Claude Code session and check `/plugins`.
-Use `claude plugin list` to inspect installation. To remove it, run
-`claude plugin uninstall runwarden@runwarden` followed by
-`claude plugin marketplace remove runwarden`. The policy and audit files remain.
+Use `claude plugin list` to inspect installation. Close Claude Code sessions and run
+`npm run claude:uninstall` from the repository. This removes the user plugin and marketplace,
+then deletes only RunWarden versions marked orphaned by Claude Code under
+`$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` (default config directory `~/.claude`).
+Direct Claude CLI uninstallation skips this cleanup. Policy and audit files remain.
 
 Claude Code maps `Bash` to command rules, `Read` to file reads, and `Write`, `Edit` and
 `NotebookEdit` to file writes. Both plugins recognize the filesystem MCP tools listed below.
@@ -64,7 +66,10 @@ For `ask`, the Claude Code plugin requests native approval via
 [`PreToolUse`](https://code.claude.com/docs/en/hooks#pretooluse).
 In interactive sessions the user can approve or reject the call. In unattended runs without
 a permission handler the call can be denied. A record of `approval_requested` only means
-RunWarden requested review. Rejecting a dialog may produce no further event.
+RunWarden requested review. On the next prompt, turn stop or session exit, the plugin checks
+the local transcript for explicit pre-execution user rejections linked to pending requests.
+It logs `approval_rejected` without copying transcript text. Missing transcripts, clients without
+structured denial fields and abrupt exits can leave requests unresolved.
 `PostToolUse` and `PostToolUseFailure` record successful and failed executions respectively.
 Use `agent`, `sessionId` and `toolUseId` to correlate records.
 

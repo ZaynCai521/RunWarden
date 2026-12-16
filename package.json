@@ -19,6 +19,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/paths.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js && node dist/tests/codex/installer.test.js && node dist/tests/claude/plugin.test.js",
     "claude:install": "node scripts/init-policy.mjs && claude plugin marketplace add ./dist/claude-marketplace && claude plugin install runwarden@runwarden",
+    "claude:uninstall": "claude plugin uninstall runwarden@runwarden && claude plugin marketplace remove runwarden && node scripts/clean-claude-cache.mjs",
     "codex:install": "node integrations/codex/bin/runwarden-codex.mjs install",
     "codex:status": "node integrations/codex/bin/runwarden-codex.mjs status",
     "codex:uninstall": "node integrations/codex/bin/runwarden-codex.mjs uninstall"
