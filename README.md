@@ -1,112 +1,182 @@
 <p align="center">
-  <img src="logo.png" alt="RunWarden logo" width="180">
+  <img src="logo.png" alt="RunWarden" width="180">
 </p>
 
 <h1 align="center">RunWarden</h1>
 
-<p align="center">
-  A TypeScript project for cross-agent policy auditing and oversight.
-</p>
+<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-RunWarden provides Codex and Claude Code plugins that share one policy engine. Both require Node.js 22 or newer.
+RunWarden lets you set one policy for **Codex and Claude Code**. Its plugins check supported
+tool calls before execution and write a local audit log. You can block reads of `.env`,
+request review before changes to a build file, or trace which agent ran a command.
 
-## Codex plugin
+Both plugins use the same TypeScript policy engine. They differ in how they request approval.
 
-RunWarden installs as a current-user Codex plugin. It registers its bundled hooks through Codex's
-plugin system and does not add project-level hooks or require the current directory to be a Git
-repository.
+| Policy | Codex | Claude Code |
+| --- | --- | --- |
+| `allow` | Keep native permission checks | Keep native permission checks |
+| `warn` | Show a warning and keep native checks | Show a warning and keep native checks |
+| `ask` | Show a review message only | Request approval in the native permission dialog |
+| `deny` | Block the call | Block the call |
 
-From the repository directory, install dependencies, build the self-contained plugin package, and
-run the installer:
+For mandatory blocking in Codex, use `deny`. In unattended Claude Code sessions, a request
+can be denied if no permission handler is available.
+
+## Install from source
+
+Install Git, Node.js 22 or newer, npm, and the CLI you want to use (`codex` or `claude`).
+Make sure they are on your `PATH`. Build both local marketplaces once.
 
 ```bash
-npm install
+git clone https://github.com/ZaynCai521/RunWarden.git
+cd RunWarden
+npm ci
 npm run build
-node integrations/codex/bin/runwarden-codex.mjs install
 ```
 
-The installer uses `CODEX_HOME`, falling back to `~/.codex`. To target another Codex profile, pass
-`--codex-home <directory>` to any installer command. It registers the local marketplace, installs
-and verifies `runwarden@runwarden`, and initializes the shared policy.
-Open Codex's `/plugins` page to review and trust RunWarden's hooks.
+Run the commands for either or both plugins from the repository root. Keep the checkout
+and its build output available for the local marketplaces.
 
-Use the following commands to inspect or remove the plugin:
+### Codex
 
 ```bash
-node integrations/codex/bin/runwarden-codex.mjs status
-node integrations/codex/bin/runwarden-codex.mjs uninstall
+npm run codex:install
+npm run codex:status
 ```
 
-Uninstall removes the plugin and its marketplace registration, while retaining the policy and audit
-data. Status reports the plugin state, policy file path, and count of audit log files.
+Open `/plugins` in Codex and review and trust RunWarden's hooks. The status command reports
+the plugin state, policy path and audit file count. To use a custom Codex profile, set
+`CODEX_HOME` or pass `-- --codex-home <directory>` to the Codex npm commands.
 
-## Claude Code plugin
-
-From the repository directory with Claude Code on PATH, run:
+### Claude Code
 
 ```bash
-npm install
-npm run build
 npm run claude:install
+claude plugin list
 ```
 
-The installer initializes the policy and registers the local marketplace at
-`dist/claude-marketplace`. Start a new Claude Code session and check `/plugins`.
-Use `claude plugin list` to inspect installation. Close Claude Code sessions and run
-`npm run claude:uninstall` from the repository. This removes the user plugin and marketplace,
-then deletes only RunWarden versions marked orphaned by Claude Code under
-`$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` (default config directory `~/.claude`).
-Direct Claude CLI uninstallation skips this cleanup. Policy and audit files remain.
+Check that `runwarden@runwarden` is enabled. Start a new Claude Code session and open
+`/plugins` to inspect it.
 
-Claude Code maps `Bash` to command rules, `Read` to file reads, and `Write`, `Edit` and
-`NotebookEdit` to file writes. Both plugins recognize the filesystem MCP tools listed below.
-Shell commands are evaluated as command strings. File rules do not inspect shell operations.
+## Configure a policy
 
-For `ask`, the Claude Code plugin requests native approval via
-[`PreToolUse`](https://code.claude.com/docs/en/hooks#pretooluse).
-In interactive sessions the user can approve or reject the call. In unattended runs without
-a permission handler the call can be denied. A record of `approval_requested` only means
-RunWarden requested review. On the next prompt, turn stop or session exit, the plugin checks
-the local transcript for explicit pre-execution user rejections linked to pending requests.
-It logs `approval_rejected` without copying transcript text. Missing transcripts, clients without
-structured denial fields and abrupt exits can leave requests unresolved.
-`PostToolUse` and `PostToolUseFailure` record successful and failed executions respectively.
-Use `agent`, `sessionId` and `toolUseId` to correlate records.
+Edit **`~/.runwarden/policy.yaml`**. Both plugins read this user-level file before each
+recognized tool call, including outside Git repositories. A policy loading or evaluation
+error blocks that call. There are no project-level overrides.
 
-## Shared policy and audit
+On first install, RunWarden copies the legacy `$CODEX_HOME/runwarden/policy.yaml`
+(default `~/.codex/runwarden/policy.yaml`) if present. Otherwise it copies
+[the bundled policy](config/policy.yaml). The installer preserves existing files.
+Set `CODEX_HOME` before installing to migrate a custom profile. Hooks fall back to the
+legacy file if the shared file is missing. When upgrading from the Codex-only version,
+reinstall the Codex plugin to pick up shared policies.
 
-Both plugins prefer `~/.runwarden/policy.yaml`. When it is missing, the hooks fall back to
-`$CODEX_HOME/runwarden/policy.yaml` (default `~/.codex/runwarden/policy.yaml`).
-The first installer copies that legacy file if present, otherwise it copies `config/policy.yaml`.
-Existing files are preserved. To migrate a custom profile, select it with `CODEX_HOME` before
-the first installation. All profiles subsequently use the shared file. Reinstall the Codex
-plugin after upgrading so it reads the shared file too.
+### Try all four decisions
 
-Both plugins leave native permissions intact for `allow`, display a message for `warn`,
-and block on `deny` or policy errors. Unmapped tools are audited and left to native permissions.
+This example uses harmless commands. Merge the four command patterns into the corresponding
+lists in your existing `commands` section. Keep your existing rules and avoid duplicate YAML keys.
 
-The Codex `PreToolUse` handler loads the user-level YAML policy and evaluates `Bash`, `apply_patch`, and
-the explicitly mapped filesystem MCP tool names. File patterns are matched relative to the session's
-`cwd`; targets outside it are handled as absolute paths. This works in any directory, including one
-without `.git`. Codex reports `ask` as an informational message and retains native permissions.
-`PostToolUse` records tool results.
+```yaml
+default_effect: allow
 
-Audit records are appended as JSONL outside the repository, partitioned by workspace and
-agent session:
+files:
+  deny_read: [".env"]
+  ask_write: ["pyproject.toml"]
+  deny_delete: ["data/raw/*"]
 
-- Linux and macOS: `$XDG_STATE_HOME/runwarden/audit/`, falling back to
-  `~/.local/state/runwarden/audit/`
-- Windows: `%LOCALAPPDATA%\RunWarden\audit\`
+commands:
+  allow: ["echo rw-allow"]
+  warn: ["echo rw-warn"]
+  ask: ["echo rw-ask"]
+  deny: ["echo rw-deny"]
+```
 
-The MCP adapter recognizes these tool-name suffixes: `read_file`, `read_text_file`,
-`read_media_file`, `read_multiple_files`, `get_file_info`, `list_directory`,
-`list_directory_with_sizes`, `directory_tree`, `search_files`, `write_file`, `edit_file`,
-`append_file`, `create_file`, `create_directory`, `delete_file`, `move_file`, and
-`copy_file`. Other MCP tools are recorded as unknown.
+In an agent session, ask the agent to run each of the following commands separately,
+using the Bash tool and the exact text shown. Typing them directly in your terminal
+does not trigger plugin hooks.
 
-The hooks redact common credential patterns from logged targets and store only a summary
-and digest of tool responses. Prompt auditing and project-level policy overrides are not included.
+| Command | Expected result |
+| --- | --- |
+| `echo rw-allow` | No RunWarden prompt |
+| `echo rw-warn` | Warning, then normal permission checks |
+| `echo rw-ask` | Codex shows a message. In interactive Claude Code, try approving once and declining once. |
+| `echo rw-deny` | RunWarden blocks execution |
+
+If a result differs, check the recorded command string and any other matching rules.
+Remove the test patterns when finished.
+
+### How matching works
+
+- Under `files`, combine an effect with `_read`, `_write` or `_delete`. Under `commands`,
+  use the effect alone. Each key takes a list of patterns.
+- Patterns match the entire target and are case-sensitive. `*` matches any number of
+  characters, including `/`. `?` matches one character. Paths inside the session working
+  directory are relative to it. Outside paths are absolute.
+- Each action uses `default_effect` if no rule matches. When several rules or actions
+  apply to one call, the strictest decision wins in the order `deny > ask > warn > allow`.
+
+## Coverage and limits
+
+| Plugin | Tools checked |
+| --- | --- |
+| Codex | `Bash`, `apply_patch`, mapped filesystem MCP tools |
+| Claude Code | `Bash`, `Read`, `Write`, `Edit`, `NotebookEdit`, mapped filesystem MCP tools |
+
+**File rules only cover mapped file operations.** Bash is checked as a command string.
+For example, `deny_read: [".env"]` alone does not block `cat .env` in Bash.
+Unmapped tools are logged as `unknown_tool` and remain subject to native permissions.
+
+<details>
+<summary>Supported filesystem MCP tool-name suffixes</summary>
+
+`read_file`, `read_text_file`, `read_media_file`, `read_multiple_files`, `get_file_info`,
+`list_directory`, `list_directory_with_sizes`, `directory_tree`, `search_files`,
+`write_file`, `edit_file`, `append_file`, `create_file`, `create_directory`,
+`delete_file`, `move_file`, `copy_file`
+
+</details>
+
+## Inspect the audit log
+
+RunWarden appends JSONL records grouped by workspace and session.
+
+| Platform | Audit directory |
+| --- | --- |
+| Linux / macOS | `$XDG_STATE_HOME/runwarden/audit/` or `~/.local/state/runwarden/audit/` |
+| Windows | `%LOCALAPPDATA%\RunWarden\audit\` |
+
+For example, on Linux or macOS, locate the log containing the test commands.
+
+```bash
+grep -r -l 'echo rw-' "${XDG_STATE_HOME:-$HOME/.local/state}/runwarden/audit"
+```
+
+Correlate `policy_decision` with `tool_result` or Claude Code's `tool_failure` using
+`agent`, `sessionId` and `toolUseId`. A decision alone does not prove execution.
+
+In Claude Code, `approval_requested` records a request. On the next prompt, turn stop or
+session exit, RunWarden checks the local transcript for matching explicit user rejections
+and records `approval_rejected`. Missing transcripts, missing structured denial fields
+or abrupt exits can leave a request unresolved.
+
+The audit log omits prompt text, redacts common credential patterns from targets and stores
+response summaries and digests. Treat logs as sensitive because command arguments and paths
+may still reveal private information.
+
+## Uninstall
+
+Close the relevant agent sessions and run the matching command from the repository root.
+
+| Plugin | Command |
+| --- | --- |
+| Codex | `npm run codex:uninstall` |
+| Claude Code | `npm run claude:uninstall` |
+
+Both commands remove the plugin and its marketplace registration while keeping policies
+and audit logs. The Claude Code command also removes RunWarden versions marked orphaned
+under `$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` (default config directory
+`~/.claude`). Direct Claude CLI uninstallation skips this cleanup.
 
 ## License
 
-RunWarden is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+[Apache License 2.0](LICENSE)
