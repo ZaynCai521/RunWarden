@@ -1,0 +1,12 @@
+{
+  "name": "runwarden",
+  "description": "Policy enforcement and auditing for Claude Code.",
+  "owner": { "name": "RunWarden" },
+  "plugins": [
+    {
+      "name": "runwarden",
+      "source": "./plugins/runwarden",
+      "description": "Apply RunWarden policies and audit Claude Code tool calls."
+    }
+  ]
+}

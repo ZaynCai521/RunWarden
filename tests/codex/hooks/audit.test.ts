@@ -8,7 +8,7 @@ import {
   redactSensitiveText,
   safeAuditTarget,
   summarizeToolResponse,
-} from "../../../src/codex/hooks/audit.js";
+} from "../../../src/audit/log.js";
 import { withWorkspace } from "./fixtures.js";
 
 test("redacts common credential forms", () => {
