@@ -1,0 +1,6 @@
+{
+  "name": "runwarden",
+  "author": { "name": "RunWarden" },
+  "version": "0.2.0",
+  "description": "Apply RunWarden policies and audit Claude Code tool calls."
+}

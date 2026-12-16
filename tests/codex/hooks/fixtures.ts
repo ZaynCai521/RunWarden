@@ -1,8 +1,8 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { auditFilePath } from "../../../src/codex/hooks/audit.js";
-import type { CodexHookEvent } from "../../../src/codex/hooks/types.js";
+import { auditFilePath } from "../../../src/audit/log.js";
+import type { HookEvent } from "../../../src/hooks/types.js";
 
 export interface WorkspaceFixture {
   readonly root: string;
@@ -20,6 +20,9 @@ export async function withWorkspace<T>(
   const codexHome = join(temporaryDirectory, "codex-home");
   const previousXdgStateHome = process.env.XDG_STATE_HOME;
   const previousLocalAppData = process.env.LOCALAPPDATA;
+  const homeKey = process.platform === "win32" ? "USERPROFILE" : "HOME";
+  const previousHome = process.env[homeKey];
+  process.env[homeKey] = temporaryDirectory;
   const previousCodexHome = process.env.CODEX_HOME;
   process.env.XDG_STATE_HOME = stateDirectory;
   process.env.LOCALAPPDATA = stateDirectory;
@@ -36,6 +39,8 @@ export async function withWorkspace<T>(
 
     return await run({ root, stateDirectory, codexHome });
   } finally {
+    if (previousHome === undefined) delete process.env[homeKey];
+    else process.env[homeKey] = previousHome;
     if (previousXdgStateHome === undefined) {
       delete process.env.XDG_STATE_HOME;
     } else {
@@ -55,7 +60,7 @@ export async function withWorkspace<T>(
   }
 }
 
-export function hookEvent(overrides: Partial<CodexHookEvent> = {}): CodexHookEvent {
+export function hookEvent(overrides: Partial<HookEvent> = {}): HookEvent {
   return {
     hook_event_name: "PreToolUse",
     cwd: "/workspace",

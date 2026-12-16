@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { constants } from "node:fs";
-import { access, copyFile, mkdir, readdir } from "node:fs/promises";
+import { access, mkdir, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -177,20 +176,6 @@ function assertExpectedMarketplace(marketplace, action) {
   }
 }
 
-async function seedPolicy(codexHome) {
-  const policyPath = join(codexHome, "runwarden", "policy.yaml");
-  await mkdir(dirname(policyPath), { recursive: true });
-  try {
-    await copyFile(POLICY_TEMPLATE, policyPath, constants.COPYFILE_EXCL);
-    return { policyPath, seeded: true };
-  } catch (error) {
-    if (error?.code === "EEXIST") {
-      return { policyPath, seeded: false };
-    }
-    throw error;
-  }
-}
-
 async function countAuditFiles() {
   const configuredStateHome = process.platform === "win32"
     ? process.env.LOCALAPPDATA
@@ -224,6 +209,7 @@ async function countAuditFiles() {
 
 async function install(codexHome) {
   await assertMarketplaceReady();
+  const { seedPolicy } = await import("../../../dist/src/policy/paths.js");
   await mkdir(codexHome, { recursive: true });
   invokeCodex(["plugin", "marketplace", "add", MARKETPLACE_ROOT], codexHome);
   const marketplace = readMarketplaceState(codexHome);
@@ -244,11 +230,11 @@ async function install(codexHome) {
     );
   }
 
-  const { policyPath, seeded } = await seedPolicy(codexHome);
+  const { policyPath, seeded, migrated } = await seedPolicy(POLICY_TEMPLATE, codexHome);
   process.stdout.write(
     [
       `Installed ${PLUGIN_SELECTOR} (installed, enabled).`,
-      `${seeded ? "Created default policy" : "Kept existing policy"}: ${policyPath}`,
+      `${migrated ? "Migrated Codex policy" : seeded ? "Created default policy" : "Kept existing policy"}: ${policyPath}`,
       "Codex requires a one-time plugin hook trust review. Open /plugins and review RunWarden before relying on policy checks.",
       "",
     ].join("\n"),
@@ -256,10 +242,11 @@ async function install(codexHome) {
 }
 
 async function status(codexHome) {
+  const { resolveRunWardenPolicyPath } = await import("../../../dist/src/policy/paths.js");
   const state = readPluginState(codexHome);
   const marketplace = readMarketplaceState(codexHome);
   const audit = await countAuditFiles();
-  const policyPath = join(codexHome, "runwarden", "policy.yaml");
+  const policyPath = resolveRunWardenPolicyPath({ CODEX_HOME: codexHome });
   let policyExists = true;
   try {
     await access(policyPath);
@@ -296,7 +283,7 @@ async function uninstall(codexHome) {
   }
   process.stdout.write(
     `${before.installed ? "Removed" : "RunWarden was not installed; cleaned up its marketplace"} ${PLUGIN_SELECTOR}.\n` +
-      `Kept policy under ${join(codexHome, "runwarden")} and audit data in the configured state directory.\n`,
+      `Kept policy and audit data in the configured state directory.\n`,
   );
 }
 

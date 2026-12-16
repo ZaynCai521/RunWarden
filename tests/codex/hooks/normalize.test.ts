@@ -1,11 +1,11 @@
+import { normalizePolicyTarget } from "../../../src/hooks/normalize.js";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import test from "node:test";
 import {
-  normalizePolicyTarget,
   resolveToolActions,
 } from "../../../src/codex/hooks/normalize.js";
-import type { CodexHookEvent } from "../../../src/codex/hooks/types.js";
+import type { HookEvent } from "../../../src/hooks/types.js";
 import { hookEvent } from "./fixtures.js";
 
 const workspaceRoot = resolve("/tmp/runwarden-workspace");
@@ -159,7 +159,7 @@ test("marks malformed and unsupported MCP tools as unknown", () => {
 });
 
 test("handles non-object MCP input as unknown", () => {
-  const event: CodexHookEvent = hookEvent({
+  const event: HookEvent = hookEvent({
     cwd: workspaceRoot,
     tool_name: "mcp__filesystem__read_file",
     tool_input: null,

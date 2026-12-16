@@ -8,13 +8,13 @@
   A TypeScript project for cross-agent policy auditing and oversight.
 </p>
 
-The first release integrates with Codex as a plugin.
+RunWarden provides Codex and Claude Code plugins that share one policy engine. Both require Node.js 22 or newer.
 
 ## Codex plugin
 
 RunWarden installs as a current-user Codex plugin. It registers its bundled hooks through Codex's
 plugin system and does not add project-level hooks or require the current directory to be a Git
-repository. Node.js 22 or newer is required.
+repository.
 
 From the repository directory, install dependencies, build the self-contained plugin package, and
 run the installer:
@@ -27,9 +27,8 @@ node integrations/codex/bin/runwarden-codex.mjs install
 
 The installer uses `CODEX_HOME`, falling back to `~/.codex`. To target another Codex profile, pass
 `--codex-home <directory>` to any installer command. It registers the local marketplace, installs
-and verifies `runwarden@runwarden`, and creates `$CODEX_HOME/runwarden/policy.yaml` from
-`config/policy.yaml` only when that policy file does not already exist. Then open Codex's `/plugins`
-page to review and trust RunWarden's hooks.
+and verifies `runwarden@runwarden`, and initializes the shared policy.
+Open Codex's `/plugins` page to review and trust RunWarden's hooks.
 
 Use the following commands to inspect or remove the plugin:
 
@@ -41,16 +40,59 @@ node integrations/codex/bin/runwarden-codex.mjs uninstall
 Uninstall removes the plugin and its marketplace registration, while retaining the policy and audit
 data. Status reports the plugin state, policy file path, and count of audit log files.
 
-The `PreToolUse` handler loads the user-level YAML policy and evaluates `Bash`, `apply_patch`, and
+## Claude Code plugin
+
+From the repository directory with Claude Code on PATH, run:
+
+```bash
+npm install
+npm run build
+npm run claude:install
+```
+
+The installer initializes the policy and registers the local marketplace at
+`dist/claude-marketplace`. Start a new Claude Code session and check `/plugins`.
+Use `claude plugin list` to inspect installation. Close Claude Code sessions and run
+`npm run claude:uninstall` from the repository. This removes the user plugin and marketplace,
+then deletes only RunWarden versions marked orphaned by Claude Code under
+`$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` (default config directory `~/.claude`).
+Direct Claude CLI uninstallation skips this cleanup. Policy and audit files remain.
+
+Claude Code maps `Bash` to command rules, `Read` to file reads, and `Write`, `Edit` and
+`NotebookEdit` to file writes. Both plugins recognize the filesystem MCP tools listed below.
+Shell commands are evaluated as command strings. File rules do not inspect shell operations.
+
+For `ask`, the Claude Code plugin requests native approval via
+[`PreToolUse`](https://code.claude.com/docs/en/hooks#pretooluse).
+In interactive sessions the user can approve or reject the call. In unattended runs without
+a permission handler the call can be denied. A record of `approval_requested` only means
+RunWarden requested review. On the next prompt, turn stop or session exit, the plugin checks
+the local transcript for explicit pre-execution user rejections linked to pending requests.
+It logs `approval_rejected` without copying transcript text. Missing transcripts, clients without
+structured denial fields and abrupt exits can leave requests unresolved.
+`PostToolUse` and `PostToolUseFailure` record successful and failed executions respectively.
+Use `agent`, `sessionId` and `toolUseId` to correlate records.
+
+## Shared policy and audit
+
+Both plugins prefer `~/.runwarden/policy.yaml`. When it is missing, the hooks fall back to
+`$CODEX_HOME/runwarden/policy.yaml` (default `~/.codex/runwarden/policy.yaml`).
+The first installer copies that legacy file if present, otherwise it copies `config/policy.yaml`.
+Existing files are preserved. To migrate a custom profile, select it with `CODEX_HOME` before
+the first installation. All profiles subsequently use the shared file. Reinstall the Codex
+plugin after upgrading so it reads the shared file too.
+
+Both plugins leave native permissions intact for `allow`, display a message for `warn`,
+and block on `deny` or policy errors. Unmapped tools are audited and left to native permissions.
+
+The Codex `PreToolUse` handler loads the user-level YAML policy and evaluates `Bash`, `apply_patch`, and
 the explicitly mapped filesystem MCP tool names. File patterns are matched relative to the session's
 `cwd`; targets outside it are handled as absolute paths. This works in any directory, including one
-without `.git`. The existing policy semantics are preserved: `allow` leaves Codex permissions
-unchanged, `deny` blocks the tool call, and `ask` reports a review message without opening a Codex
-approval prompt. Policy load and evaluation errors still fail closed for `PreToolUse`. Other tools
-are recorded as unknown and left to Codex's normal permissions. `PostToolUse` records tool results.
+without `.git`. Codex reports `ask` as an informational message and retains native permissions.
+`PostToolUse` records tool results.
 
 Audit records are appended as JSONL outside the repository, partitioned by workspace and
-Codex session:
+agent session:
 
 - Linux and macOS: `$XDG_STATE_HOME/runwarden/audit/`, falling back to
   `~/.local/state/runwarden/audit/`

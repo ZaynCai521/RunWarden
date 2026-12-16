@@ -1,4 +1,4 @@
-export interface CodexHookEvent {
+export interface HookEvent {
   readonly hook_event_name: string;
   readonly cwd: string;
   readonly session_id: string;
@@ -7,9 +7,10 @@ export interface CodexHookEvent {
   readonly tool_use_id: string;
   readonly tool_input?: unknown;
   readonly tool_response?: unknown;
+  readonly error?: unknown;
 }
 
-export function parseCodexHookEvent(value: unknown): CodexHookEvent {
+export function parseHookEvent(value: unknown): HookEvent {
   if (!isRecord(value)) {
     throw new Error("Hook input must be a JSON object.");
   }
@@ -32,7 +33,7 @@ export function parseCodexHookEvent(value: unknown): CodexHookEvent {
     throw new Error("Hook input field turn_id must be a string when present.");
   }
 
-  return value as unknown as CodexHookEvent;
+  return value as unknown as HookEvent;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

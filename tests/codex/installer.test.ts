@@ -72,6 +72,8 @@ async function withInstaller<T>(run: (fixture: InstallerFixture) => Promise<T>):
           encoding: "utf8",
           env: {
             ...process.env,
+            HOME: temporaryDirectory,
+            USERPROFILE: temporaryDirectory,
             CODEX_HOME: join(temporaryDirectory, "environment-codex-home"),
             PATH: `${fakeBin}${delimiter}${process.env.PATH ?? ""}`,
             XDG_STATE_HOME: auditHome,
@@ -95,7 +97,7 @@ test("install registers and verifies the user plugin, then seeds the default pol
     assertSucceeded(install);
     assert.match(install.stdout, /Installed runwarden@runwarden \(installed, enabled\)/u);
 
-    const policyPath = join(codexHome, "runwarden", "policy.yaml");
+    const policyPath = join(temporaryDirectory, ".runwarden", "policy.yaml");
     assert.equal(await readFile(policyPath, "utf8"), await readFile("config/policy.yaml", "utf8"));
 
     const state = JSON.parse(await readFile(join(codexHome, ".runwarden-test-state.json"), "utf8")) as {
@@ -144,6 +146,7 @@ test("uninstall removes plugin registration and preserves policy and audit data"
     await writeFile(auditFile, "audit\n", "utf8");
 
     assertSucceeded(run("install", "--codex-home", codexHome));
+    assert.equal(await readFile(join(temporaryDirectory, ".runwarden", "policy.yaml"), "utf8"), customPolicy);
     const uninstall = run("uninstall", "--codex-home", codexHome);
     assertSucceeded(uninstall);
     assert.match(uninstall.stdout, /Removed runwarden@runwarden/u);
