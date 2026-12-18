@@ -6,22 +6,22 @@
 
 <p align="center"><a href="README.md">English</a> · 简体中文</p>
 
-RunWarden 让你用一份策略管理 **Codex 和 Claude Code** 的工具调用。插件会在受支持的工具执行前检查策略，并将审计日志保存在本机。你可以禁止文件工具读取 `.env`，要求修改构建配置前先确认，也可以通过日志追溯哪个智能体执行了某条命令。
+RunWarden 让你用一份策略管理 **Codex、Claude Code 和 Antigravity CLI** 的工具调用。插件会在受支持的工具执行前检查策略，并将审计日志保存在本机。你可以禁止文件工具读取 `.env`，要求修改构建配置前先确认，也可以通过日志追溯哪个智能体执行了某条命令。
 
-两个插件共用同一个 TypeScript 策略引擎，审批交互有所区别。
+三个插件共用同一个 TypeScript 策略引擎，审批交互有所区别。
 
-| 策略 | Codex | Claude Code |
-| --- | --- | --- |
-| `allow` | 保留原生权限检查 | 保留原生权限检查 |
-| `warn` | 显示警告，保留原生权限检查 | 显示警告，保留原生权限检查 |
-| `ask` | 仅显示审核提示 | 弹出原生权限确认框，请求审批 |
-| `deny` | 阻止执行 | 阻止执行 |
+| 策略 | Codex | Claude Code | Antigravity CLI |
+| --- | --- | --- | --- |
+| `allow` | 保留原生权限检查 | 保留原生权限检查 | 保留原生权限检查 |
+| `warn` | 显示警告，保留原生权限检查 | 显示警告，保留原生权限检查 | 记录警告，保留原生权限检查 |
+| `ask` | 仅显示审核提示 | 弹出原生权限确认框，请求审批 | 强制弹出原生审批框 |
+| `deny` | 阻止执行 | 阻止执行 | 阻止执行 |
 
 如果需要在 Codex 中强制阻止某项操作，请使用 `deny`。Claude Code 在无人值守模式下，如果没有可处理审批请求的程序，可能会拒绝该调用。
 
 ## 从源码安装
 
-先安装 Git、Node.js 22 或更高版本、npm，以及你要使用的命令行工具（`codex` 或 `claude`）。确认这些命令都在 `PATH` 中。以下步骤会一次性构建两个本地插件市场。
+先安装 Git、Node.js 22 或更高版本、npm，以及你要使用的命令行工具（`codex`、`claude` 或 `agy`）。确认这些命令都在 `PATH` 中。以下步骤会一次性构建三个插件包。
 
 ```bash
 git clone https://github.com/ZaynCai521/RunWarden.git
@@ -30,7 +30,7 @@ npm ci
 npm run build
 ```
 
-在仓库根目录执行对应的安装命令。你可以只安装其中一个插件，也可以同时安装两个。请保留仓库目录和构建产物，供本地插件市场使用。
+在仓库根目录执行对应的安装命令。请保留仓库目录和构建产物，供本地插件市场使用。
 
 ### Codex
 
@@ -50,9 +50,20 @@ claude plugin list
 
 确认 `runwarden@runwarden` 已启用。新开一个 Claude Code 会话，输入 `/plugins` 查看插件。
 
+### Antigravity CLI
+
+要记录执行结果摘要，请使用 `agy` 1.5.22 或更高版本。在仓库根目录运行以下命令。
+
+```bash
+npm run antigravity:install
+npm run antigravity:status
+```
+
+确认 `runwarden` 已启用后，新开交互会话。插件通过 `force_ask` 对已授权的工具也请求审批。用户拒绝后可能只留下 `approval_requested` 记录，不能仅凭缺少执行结果判定用户拒绝。插件会返回 `warn` 原因，但实测 CLI 1.6.0 未单独显示警告，请查看审计日志。Hook 无法启动或超时时不能保证拦截。
+
 ## 配置策略
 
-编辑 **`~/.runwarden/policy.yaml`**。两个插件在每次调用已识别的工具前都会读取这份用户级策略，在 Git 仓库之外同样生效。如果策略加载或求值出错，插件会阻止本次调用。当前不支持项目级策略覆盖。
+编辑 **`~/.runwarden/policy.yaml`**。三个插件在每次调用已识别的工具前都会读取这份用户级策略，在 Git 仓库之外同样生效。如果策略加载或求值出错，插件会阻止本次调用。当前不支持项目级策略覆盖。
 
 首次安装时，如果存在旧版策略 `$CODEX_HOME/runwarden/policy.yaml`（默认路径为 `~/.codex/runwarden/policy.yaml`），安装程序会复制该文件。否则会复制[仓库自带的策略](config/policy.yaml)。已有文件会保留。如需迁移自定义配置目录中的旧策略，请先设置 `CODEX_HOME`。共享文件缺失时，Hook 会尝试读取旧路径。从仅支持 Codex 的版本升级时，请重新安装 Codex 插件以使用共享策略。
 
@@ -75,13 +86,13 @@ commands:
   deny: ["echo rw-deny"]
 ```
 
-在智能体会话中，请智能体使用 Bash 工具，按下表原样逐条执行命令。直接在普通终端输入命令不会触发插件 Hook。
+在智能体会话中，请智能体使用 Bash 或 Antigravity 的 `run_command` 工具，按下表原样逐条执行命令。直接在普通终端输入命令不会触发插件 Hook。
 
 | 命令 | 预期结果 |
 | --- | --- |
 | `echo rw-allow` | RunWarden 不显示提示 |
-| `echo rw-warn` | 显示警告，继续原生权限检查 |
-| `echo rw-ask` | Codex 显示提示。使用交互式 Claude Code 时，可分别尝试批准和拒绝。 |
+| `echo rw-warn` | 记录警告（Antigravity CLI 1.6.0 仅在日志中可见），继续原生权限检查 |
+| `echo rw-ask` | Codex 显示提示。使用交互式 Claude Code 或 Antigravity CLI 时，可分别尝试批准和拒绝。 |
 | `echo rw-deny` | RunWarden 阻止执行 |
 
 如果结果与预期不同，请查看日志中实际收到的命令字符串，并检查是否命中了其他规则。测试结束后可移除这四条测试规则。
@@ -98,6 +109,7 @@ commands:
 | --- | --- |
 | Codex | `Bash`、`apply_patch`、已映射的文件系统 MCP 工具 |
 | Claude Code | `Bash`、`Read`、`Write`、`Edit`、`NotebookEdit`、已映射的文件系统 MCP 工具 |
+| Antigravity CLI | `read_file`、`write_file`、`edit_file`、`run_command`、已映射的文件系统 MCP 工具（延迟和直接调用） |
 
 **文件规则仅覆盖已映射的文件操作。** RunWarden 按命令字符串检查 Bash。例如，单独配置 `deny_read: [".env"]` 无法阻止 Bash 执行 `cat .env`。未映射的工具会被记录为 `unknown_tool`，继续由智能体原生权限机制处理。
 
@@ -126,7 +138,7 @@ RunWarden 按工作目录和会话分组，以 JSONL 格式追加记录。
 grep -r -l 'echo rw-' "${XDG_STATE_HOME:-$HOME/.local/state}/runwarden/audit"
 ```
 
-通过 `agent`、`sessionId` 和 `toolUseId`，可以将策略决策 `policy_decision` 与执行结果 `tool_result` 或 Claude Code 的失败记录 `tool_failure` 关联起来。单凭策略决策无法确认工具是否实际执行。
+通过 `agent`、`sessionId` 和 `toolUseId`，可以将策略决策 `policy_decision` 与执行结果 `tool_result` 或 Claude Code 和 Antigravity CLI 的失败记录 `tool_failure` 关联起来。单凭策略决策无法确认工具是否实际执行。
 
 在 Claude Code 中，`approval_requested` 表示已请求审批。下次提交提示、回合结束或会话退出时，RunWarden 会核对本机会话记录，确认用户明确拒绝了对应的调用后，补写 `approval_rejected`。会话记录缺失、客户端未提供结构化拒绝字段或会话异常退出时，审批结果可能无法确认。
 
@@ -140,8 +152,9 @@ grep -r -l 'echo rw-' "${XDG_STATE_HOME:-$HOME/.local/state}/runwarden/audit"
 | --- | --- |
 | Codex | `npm run codex:uninstall` |
 | Claude Code | `npm run claude:uninstall` |
+| Antigravity CLI | `npm run antigravity:uninstall` |
 
-两条命令都会移除对应插件和插件市场注册，保留策略与审计日志。Claude Code 卸载命令还会清理 `$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` 下已被 Claude Code 标记为废弃的 RunWarden 版本。默认配置目录为 `~/.claude`。直接使用 Claude CLI 卸载会跳过这一步清理。
+三条命令都会移除对应插件及其关联的市场注册，保留策略与审计日志。Claude Code 卸载命令还会清理 `$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` 下已被 Claude Code 标记为废弃的 RunWarden 版本。默认配置目录为 `~/.claude`。直接使用 Claude CLI 卸载会跳过这一步清理。
 
 ## 许可证
 

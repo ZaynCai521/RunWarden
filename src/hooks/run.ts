@@ -7,11 +7,15 @@ import { appendAuditRecord, safeAuditTarget, summarizeToolResponse } from "../au
 import type { ToolActionResolution } from "./normalize.js";
 import type { HookEvent } from "./types.js";
 
-export interface HookAdapter {
-  readonly agent: "codex" | "claude";
+export interface HookAdapter<Response = HookResponse> {
+  readonly agent: "codex" | "claude" | "antigravity";
   readonly supportsFailureEvent?: boolean;
+  isFailure?(event: HookEvent): boolean;
   resolveToolActions(event: HookEvent, cwd: string): ToolActionResolution;
-  review(pattern?: string): HookResponse;
+  readonly requestsApproval: boolean;
+  deny(reason: string): Response;
+  warn(reason: string): Response;
+  review(pattern?: string): Response;
 }
 
 export interface HookResponse {
@@ -79,7 +83,7 @@ async function appendSafely(workspace: string, record: Parameters<typeof appendA
   }
 }
 
-function denyResponse(reason: string): HookResponse {
+export function denyResponse(reason: string): HookResponse {
   return {
     systemMessage: reason,
     hookSpecificOutput: {
@@ -90,7 +94,7 @@ function denyResponse(reason: string): HookResponse {
   };
 }
 
-async function handlePreToolUse(event: HookEvent, sessionCwd: string, adapter: HookAdapter): Promise<HookResponse | undefined> {
+async function handlePreToolUse<Response>(event: HookEvent, sessionCwd: string, adapter: HookAdapter<Response>): Promise<Response | undefined> {
   const resolution = adapter.resolveToolActions(event, sessionCwd);
   if (resolution.kind === "unknown") {
     await appendSafely(sessionCwd, {
@@ -127,7 +131,7 @@ async function handlePreToolUse(event: HookEvent, sessionCwd: string, adapter: H
       error: safeAuditTarget(detail),
       disposition: "blocked",
     });
-    return denyResponse(reason);
+    return adapter.deny(reason);
   }
 
   const effect = mostRestrictiveEffect(decisions);
@@ -135,7 +139,7 @@ async function handlePreToolUse(event: HookEvent, sessionCwd: string, adapter: H
   const rule = matchedRules.find((candidate) => candidate.effect === effect);
   const review = effect === "ask" ? adapter.review(rule && safeAuditTarget(rule.pattern)) : undefined;
   const disposition = effect === "deny" ? "blocked"
-    : review?.hookSpecificOutput?.permissionDecision === "ask" ? "approval_requested"
+    : effect === "ask" && adapter.requestsApproval ? "approval_requested"
     : `passed_to_${adapter.agent}`;
   await appendSafely(sessionCwd, {
     agent: adapter.agent,
@@ -157,7 +161,7 @@ async function handlePreToolUse(event: HookEvent, sessionCwd: string, adapter: H
   });
 
   if (effect === "deny") {
-    return denyResponse(
+    return adapter.deny(
       rule === undefined
         ? "RunWarden policy denied this tool call."
         : `RunWarden policy denied this tool call by rule: ${safeAuditTarget(rule.pattern)}`,
@@ -165,32 +169,33 @@ async function handlePreToolUse(event: HookEvent, sessionCwd: string, adapter: H
   }
 
   if (effect === "warn") {
-    return {
-      systemMessage: rule === undefined
+    return adapter.warn(
+      rule === undefined
         ? "RunWarden policy warning: this tool call matched a warning decision."
         : `RunWarden policy warning for rule: ${safeAuditTarget(rule.pattern)}`,
-    };
+    );
   }
 
   return review;
 }
 
-async function handlePostToolUse(event: HookEvent, sessionCwd: string, adapter: HookAdapter): Promise<void> {
+async function handlePostToolUse<Response>(event: HookEvent, sessionCwd: string, adapter: HookAdapter<Response>): Promise<void> {
   const resolution = adapter.resolveToolActions(event, sessionCwd);
+  const failed = event.hook_event_name === "PostToolUseFailure" || adapter.isFailure?.(event);
   await appendSafely(sessionCwd, {
     agent: adapter.agent,
-    event: event.hook_event_name === "PostToolUseFailure" ? "tool_failure" : "tool_result",
+    event: failed ? "tool_failure" : "tool_result",
     sessionId: event.session_id,
     turnId: event.turn_id,
     toolUseId: event.tool_use_id,
     hookEventName: event.hook_event_name,
     toolName: event.tool_name,
     resolution: resolutionSummary(resolution),
-    response: summarizeToolResponse(event.hook_event_name === "PostToolUseFailure" ? event.error : event.tool_response),
+    response: summarizeToolResponse(failed ? event.error : event.tool_response),
   });
 }
 
-export async function handleHook(event: HookEvent, adapter: HookAdapter): Promise<HookResponse | undefined> {
+export async function handleHook<Response>(event: HookEvent, adapter: HookAdapter<Response>): Promise<Response | undefined> {
   const sessionCwd = resolve(event.cwd);
 
   if (event.hook_event_name === "PreToolUse") {

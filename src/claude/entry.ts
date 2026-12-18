@@ -1,6 +1,6 @@
 import { runEntry } from "../hooks/entry.js";
 import { fileAction, resolveBash, resolveMcpFileTool } from "../hooks/normalize.js";
-import { handleHook, type HookAdapter } from "../hooks/run.js";
+import { denyResponse, handleHook, type HookAdapter } from "../hooks/run.js";
 import { isRecord, parseHookEvent } from "../hooks/types.js";
 import { reconcileRejections } from "./rejections.js";
 
@@ -22,6 +22,9 @@ const adapter: HookAdapter = {
     }
     return { kind: "unknown", reason: "Tool is outside the RunWarden adapter map." };
   },
+  requestsApproval: true,
+  deny: denyResponse,
+  warn: (systemMessage) => ({ systemMessage }),
   review(pattern) {
     return {
       hookSpecificOutput: {
