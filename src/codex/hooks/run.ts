@@ -1,10 +1,13 @@
-import { handleHook, type HookAdapter } from "../../hooks/run.js";
+import { denyResponse, handleHook, type HookAdapter } from "../../hooks/run.js";
 import type { HookEvent } from "../../hooks/types.js";
 import { resolveToolActions } from "./normalize.js";
 
 const adapter: HookAdapter = {
   agent: "codex",
   resolveToolActions,
+  requestsApproval: false,
+  deny: denyResponse,
+  warn: (systemMessage) => ({ systemMessage }),
   review(pattern) {
     return {
       systemMessage: pattern === undefined

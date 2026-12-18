@@ -79,9 +79,9 @@ export function resolveBash(event: HookEvent): ToolActionResolution {
   };
 }
 
-export function resolveMcpFileTool(event: HookEvent, pathBase: string): ToolActionResolution {
+export function resolveMcpFileTool(event: HookEvent, pathBase: string, name?: string): ToolActionResolution {
   const separator = event.tool_name.lastIndexOf("__");
-  const toolSuffix = separator < 0 ? "" : event.tool_name.slice(separator + 2);
+  const toolSuffix = name ?? (separator < 0 ? "" : event.tool_name.slice(separator + 2));
 
   if (!isRecord(event.tool_input)) {
     return { kind: "unknown", reason: "MCP tool input must be an object." };
@@ -153,4 +153,10 @@ export function resolveMcpFileTool(event: HookEvent, pathBase: string): ToolActi
   }
 
   return { kind: "unknown", reason: `MCP tool ${toolSuffix || event.tool_name} is not in the file-tool map.` };
+}
+
+// Both the server and tool name may contain underscores.
+export function eagerMcpToolName(name: string): string {
+  const tools = [...MCP_READ_TOOLS, ...MCP_WRITE_TOOLS, "move_file", "copy_file", "delete_file"];
+  return tools.find((tool) => name.endsWith(`_${tool}`)) ?? "";
 }

@@ -6,26 +6,26 @@
 
 <p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
 
-RunWarden lets you set one policy for **Codex and Claude Code**. Its plugins check supported
+RunWarden lets you set one policy for **Codex, Claude Code and Antigravity CLI**. Its plugins check supported
 tool calls before execution and write a local audit log. You can block reads of `.env`,
 request review before changes to a build file, or trace which agent ran a command.
 
-Both plugins use the same TypeScript policy engine. They differ in how they request approval.
+All three plugins use the same TypeScript policy engine. They differ in how they request approval.
 
-| Policy | Codex | Claude Code |
-| --- | --- | --- |
-| `allow` | Keep native permission checks | Keep native permission checks |
-| `warn` | Show a warning and keep native checks | Show a warning and keep native checks |
-| `ask` | Show a review message only | Request approval in the native permission dialog |
-| `deny` | Block the call | Block the call |
+| Policy | Codex | Claude Code | Antigravity CLI |
+| --- | --- | --- | --- |
+| `allow` | Keep native permission checks | Keep native permission checks | Keep native permission checks |
+| `warn` | Show a warning and keep native checks | Show a warning and keep native checks | Log a warning and keep native checks |
+| `ask` | Show a review message only | Request approval in the native permission dialog | Force a native approval prompt |
+| `deny` | Block the call | Block the call | Block the call |
 
 For mandatory blocking in Codex, use `deny`. In unattended Claude Code sessions, a request
 can be denied if no permission handler is available.
 
 ## Install from source
 
-Install Git, Node.js 22 or newer, npm, and the CLI you want to use (`codex` or `claude`).
-Make sure they are on your `PATH`. Build both local marketplaces once.
+Install Git, Node.js 22 or newer, npm, and the CLI you want to use (`codex`, `claude` or `agy`).
+Make sure they are on your `PATH`. Build the plugin packages once.
 
 ```bash
 git clone https://github.com/ZaynCai521/RunWarden.git
@@ -34,7 +34,7 @@ npm ci
 npm run build
 ```
 
-Run the commands for either or both plugins from the repository root. Keep the checkout
+Run the commands for the desired plugins from the repository root. Keep the checkout
 and its build output available for the local marketplaces.
 
 ### Codex
@@ -58,9 +58,24 @@ claude plugin list
 Check that `runwarden@runwarden` is enabled. Start a new Claude Code session and open
 `/plugins` to inspect it.
 
+### Antigravity CLI
+
+Use `agy` 1.5.22 or newer for result summaries. Run the following from the repository root.
+
+```bash
+npm run antigravity:install
+npm run antigravity:status
+```
+
+Check that `runwarden` is enabled and start a fresh interactive session. The plugin uses
+`force_ask` even for previously allowed tools. A declined request can leave only an
+`approval_requested` decision. Missing results alone cannot establish rejection.
+The plugin returns a reason for `warn`, but CLI 1.6.0 showed no separate warning.
+Check the audit log. A hook that fails to start or times out cannot guarantee blocking.
+
 ## Configure a policy
 
-Edit **`~/.runwarden/policy.yaml`**. Both plugins read this user-level file before each
+Edit **`~/.runwarden/policy.yaml`**. All three plugins read this user-level file before each
 recognized tool call, including outside Git repositories. A policy loading or evaluation
 error blocks that call. There are no project-level overrides.
 
@@ -92,14 +107,14 @@ commands:
 ```
 
 In an agent session, ask the agent to run each of the following commands separately,
-using the Bash tool and the exact text shown. Typing them directly in your terminal
+using Bash or Antigravity’s `run_command` and the exact text shown. Typing them directly in your terminal
 does not trigger plugin hooks.
 
 | Command | Expected result |
 | --- | --- |
 | `echo rw-allow` | No RunWarden prompt |
-| `echo rw-warn` | Warning, then normal permission checks |
-| `echo rw-ask` | Codex shows a message. In interactive Claude Code, try approving once and declining once. |
+| `echo rw-warn` | Warning (audit only in Antigravity CLI 1.6.0), then normal permission checks |
+| `echo rw-ask` | Codex shows a message. In interactive Claude Code or Antigravity CLI, try approving once and declining once. |
 | `echo rw-deny` | RunWarden blocks execution |
 
 If a result differs, check the recorded command string and any other matching rules.
@@ -121,6 +136,7 @@ Remove the test patterns when finished.
 | --- | --- |
 | Codex | `Bash`, `apply_patch`, mapped filesystem MCP tools |
 | Claude Code | `Bash`, `Read`, `Write`, `Edit`, `NotebookEdit`, mapped filesystem MCP tools |
+| Antigravity CLI | `read_file`, `write_file`, `edit_file`, `run_command`, mapped filesystem MCP tools (lazy and eager) |
 
 **File rules only cover mapped file operations.** Bash is checked as a command string.
 For example, `deny_read: [".env"]` alone does not block `cat .env` in Bash.
@@ -151,7 +167,7 @@ For example, on Linux or macOS, locate the log containing the test commands.
 grep -r -l 'echo rw-' "${XDG_STATE_HOME:-$HOME/.local/state}/runwarden/audit"
 ```
 
-Correlate `policy_decision` with `tool_result` or Claude Code's `tool_failure` using
+Correlate `policy_decision` with `tool_result` or `tool_failure` (Claude Code and Antigravity CLI) using
 `agent`, `sessionId` and `toolUseId`. A decision alone does not prove execution.
 
 In Claude Code, `approval_requested` records a request. On the next prompt, turn stop or
@@ -171,8 +187,9 @@ Close the relevant agent sessions and run the matching command from the reposito
 | --- | --- |
 | Codex | `npm run codex:uninstall` |
 | Claude Code | `npm run claude:uninstall` |
+| Antigravity CLI | `npm run antigravity:uninstall` |
 
-Both commands remove the plugin and its marketplace registration while keeping policies
+All commands remove the plugin and any associated marketplace registration while keeping policies
 and audit logs. The Claude Code command also removes RunWarden versions marked orphaned
 under `$CLAUDE_CONFIG_DIR/plugins/cache/runwarden/runwarden` (default config directory
 `~/.claude`). Direct Claude CLI uninstallation skips this cleanup.

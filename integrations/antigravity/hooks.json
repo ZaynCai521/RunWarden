@@ -1,0 +1,20 @@
+{
+  "runwarden": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          { "type": "command", "command": "node ./runtime/src/antigravity/entry.js", "timeout": 30 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          { "type": "command", "command": "node ./runtime/src/antigravity/entry.js", "timeout": 30 }
+        ]
+      }
+    ]
+  }
+}

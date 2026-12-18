@@ -1,0 +1,5 @@
+{
+  "name": "runwarden",
+  "version": "0.1.0",
+  "description": "Check tool calls against RunWarden policy and record local audit summaries."
+}

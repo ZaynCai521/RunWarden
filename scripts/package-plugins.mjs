@@ -5,10 +5,11 @@ import { fileURLToPath } from "node:url";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-for (const agent of ["codex", "claude"]) {
-  const source = join(repositoryRoot, "integrations", agent, "marketplace");
-  const output = join(repositoryRoot, "dist", `${agent}-marketplace`);
-  const runtime = join(output, "plugins", "runwarden", "runtime");
+for (const agent of ["codex", "claude", "antigravity"]) {
+  const standalone = agent === "antigravity";
+  const source = join(repositoryRoot, "integrations", agent, standalone ? "." : "marketplace");
+  const output = join(repositoryRoot, "dist", standalone ? "antigravity-plugin" : `${agent}-marketplace`);
+  const runtime = join(standalone ? output : join(output, "plugins", "runwarden"), "runtime");
   await rm(output, { recursive: true, force: true });
   await cp(source, output, { recursive: true });
   await mkdir(join(runtime, "src"), { recursive: true });
@@ -21,5 +22,5 @@ for (const agent of ["codex", "claude"]) {
     recursive: true,
   });
   await writeFile(join(runtime, "package.json"), '{\n  "type": "module"\n}\n', "utf8");
-  process.stdout.write(`Prepared ${agent} plugin marketplace at ${output}\n`);
+  process.stdout.write(`Prepared ${agent} plugin package at ${output}\n`);
 }
