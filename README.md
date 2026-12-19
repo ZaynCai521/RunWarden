@@ -152,6 +152,18 @@ Unmapped tools are logged as `unknown_tool` and remain subject to native permiss
 
 </details>
 
+## Local audit dashboard
+
+After `npm ci` and `npm run build`, run `npm run dashboard` from the repository root. To use the shortcut from any directory, run `npm link` once from the repository root, then use `rward dashboard`. Installing an agent plugin alone does not register the command.
+
+Open the full URL printed in the terminal. Press Ctrl+C to stop the server. It listens on `127.0.0.1` only. Keep the URL private because its temporary token grants read access to audit data for all local projects. Plugins run independently of the dashboard.
+
+- **Overview** starts with today's activity. Filter by project, agent and local time, then click a metric to inspect calls. The launch directory appears by name when matched. Other workspaces use a hash prefix.
+- **Activity** supports command, path, tool, rule and session searches. Open a row for individual target decisions, response summaries and raw JSON. Returned means a result was observed. Missing outcomes remain Unconfirmed.
+- **Sessions** groups calls by project, agent and session. Inspect the timeline, file requests and commands for calls in range. The observed span covers their first and last events. File requests do not prove changes or capture unobserved shell side effects.
+
+Live checks for updates every three seconds while the page is visible. The dashboard loads local JSONL in memory and filters in the browser. It reports the number of malformed, incomplete or unsupported records skipped.
+
 ## Inspect the audit log
 
 RunWarden appends JSONL records grouped by workspace and session.

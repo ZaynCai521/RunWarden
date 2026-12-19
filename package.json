@@ -17,7 +17,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/package-plugins.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/paths.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js && node dist/tests/codex/installer.test.js && node dist/tests/claude/plugin.test.js && node dist/tests/antigravity/plugin.test.js",
+    "test": "npm run build && node dist/tests/policy/evaluate.test.js && node dist/tests/policy/load-policy.test.js && node dist/tests/codex/hooks/paths.test.js && node dist/tests/codex/hooks/types.test.js && node dist/tests/codex/hooks/normalize.test.js && node dist/tests/codex/hooks/audit.test.js && node dist/tests/codex/hooks/run.test.js && node dist/tests/codex/hooks/entry.test.js && node dist/tests/codex/installer.test.js && node dist/tests/claude/plugin.test.js && node dist/tests/antigravity/plugin.test.js && node dist/tests/dashboard.test.js",
     "antigravity:install": "node scripts/init-policy.mjs && agy plugin install ./dist/antigravity-plugin",
     "antigravity:status": "agy plugin list --json",
     "antigravity:uninstall": "agy plugin uninstall runwarden",
@@ -25,7 +25,8 @@
     "claude:uninstall": "claude plugin uninstall runwarden@runwarden && claude plugin marketplace remove runwarden && node scripts/clean-claude-cache.mjs",
     "codex:install": "node integrations/codex/bin/runwarden-codex.mjs install",
     "codex:status": "node integrations/codex/bin/runwarden-codex.mjs status",
-    "codex:uninstall": "node integrations/codex/bin/runwarden-codex.mjs uninstall"
+    "codex:uninstall": "node integrations/codex/bin/runwarden-codex.mjs uninstall",
+    "dashboard": "node bin/rward.mjs dashboard"
   },
   "dependencies": {
     "yaml": "^2.9.1"
@@ -33,5 +34,8 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
+  },
+  "bin": {
+    "rward": "bin/rward.mjs"
   }
 }

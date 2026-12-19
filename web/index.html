@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RunWarden · Audit console</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside>
+    <strong class="brand"><svg viewBox="0 0 32 36" width="30" fill="none" aria-hidden="true"><path fill="#6254e8" d="M16 0 31 6v10c0 10-9 16-15 20C10 32 1 26 1 16V6z"/><path stroke="white" stroke-width="3" d="m7 11 5 12 4-10 4 10 5-12"/></svg>RunWarden</strong>
+    <nav>
+      <button data-page="Overview"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview</button>
+      <button data-page="Activity"><svg viewBox="0 0 24 24"><path d="M1 12h5l4-9 4 18 4-9h5"/></svg>Activity</button>
+      <button data-page="Sessions"><svg viewBox="0 0 24 24"><path d="m3 7 9-5 9 5-9 5zM3 12l9 5 9-5M3 17l9 5 9-5"/></svg>Sessions</button>
+    </nav>
+    <footer>Local audit console<br><small>Read-only · v1</small></footer>
+  </aside>
+  <main>
+    <header>
+      <select id="project" aria-label="Project"></select>
+      <select id="agent" aria-label="Agent"></select>
+      <select id="range" aria-label="Time range">
+        <option value="1">Last hour</option><option value="today" selected>Today</option>
+        <option value="168">Last 7 days</option><option value="720">Last 30 days</option>
+        <option value="all">All time</option><option value="custom">Custom dates</option>
+      </select>
+      <span id="dates" hidden><input type="date" id="start" aria-label="Start date"> – <input type="date" id="end" aria-label="End date"></span>
+      <button id="refresh" title="Refresh now" aria-label="Refresh now">↻</button>
+      <button id="live" aria-pressed="true">● Live</button>
+    </header>
+    <div class="content">
+      <div id="notice" role="status"></div>
+      <h1 id="title">Overview</h1>
+      <section id="filters" hidden>
+        <input id="search" type="search" placeholder="Search commands, paths, tools, rules…" aria-label="Search activity">
+        <div class="line">
+          <select id="tool" aria-label="Tool"></select>
+          <select id="decision" aria-label="Decision"></select>
+          <select id="result" aria-label="Result"></select>
+          <select id="session" aria-label="Session"></select>
+          <button id="reset">Reset</button>
+          <label><input type="checkbox" id="showProject"> Project</label>
+          <label><input type="checkbox" id="showSession"> Session</label>
+        </div>
+        <div id="quick" class="line"></div>
+      </section>
+      <div id="view">Loading audit logs…</div>
+    </div>
+  </main>
+  <dialog aria-label="Tool call details"></dialog>
+</body>
+</html>
