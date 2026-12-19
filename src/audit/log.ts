@@ -32,16 +32,21 @@ function stateDirectory(): string {
     : join(homedir(), ".local", "state");
 }
 
-export function auditFilePath(workspaceRoot: string, sessionId: string): string {
+export function workspaceIdFor(workspaceRoot: string): string {
   const normalizedRoot = resolve(workspaceRoot).replaceAll("\\", "/");
-  const workspaceId = sha256(normalizedRoot).slice(0, 24);
-  const sessionLabel = sessionId.replace(/[^A-Za-z0-9._-]/gu, "_").slice(0, 64) || "session";
-  const sessionIdHash = sha256(sessionId).slice(0, 12);
-  const auditRoot = process.platform === "win32"
+  return sha256(normalizedRoot).slice(0, 24);
+}
+
+export function auditDirectory(): string {
+  return process.platform === "win32"
     ? join(stateDirectory(), "RunWarden", "audit")
     : join(stateDirectory(), "runwarden", "audit");
+}
 
-  return join(auditRoot, workspaceId, `${sessionLabel}-${sessionIdHash}.jsonl`);
+export function auditFilePath(workspaceRoot: string, sessionId: string): string {
+  const sessionLabel = sessionId.replace(/[^A-Za-z0-9._-]/gu, "_").slice(0, 64) || "session";
+  const sessionIdHash = sha256(sessionId).slice(0, 12);
+  return join(auditDirectory(), workspaceIdFor(workspaceRoot), `${sessionLabel}-${sessionIdHash}.jsonl`);
 }
 
 export function redactSensitiveText(value: string): string {
